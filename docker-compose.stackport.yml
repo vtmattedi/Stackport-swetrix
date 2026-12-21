@@ -129,6 +129,13 @@ services:
       SWETRIX_MCP_PORT: "3100"
       SWETRIX_MCP_ALLOWED_HOSTS: ${PUBLIC_HOST:-apoc.mattediworks.com}
       SWETRIX_MCP_ENABLE_WRITES: "false"
+    healthcheck:
+      # A valid host with no API key must receive 401; do not store a key in health probes.
+      test: ["CMD", "node", "-e", "const host = process.env.SWETRIX_MCP_ALLOWED_HOSTS.split(',')[0].trim(); const req = require('node:http').get({hostname:'127.0.0.1',port:3100,path:'/mcp',headers:{host}}, res => {res.resume(); process.exit(res.statusCode === 401 ? 0 : 1)}); req.setTimeout(3000, () => req.destroy()); req.on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
     depends_on:
       swetrix-api:
         condition: service_healthy
