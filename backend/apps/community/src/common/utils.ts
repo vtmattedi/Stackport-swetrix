@@ -726,6 +726,7 @@ const saveRefreshTokenClickhouse = async (
   await clickhouse.insert({
     table: 'refresh_token',
     format: 'JSONEachRow',
+    clickhouse_settings: { async_insert: 0, wait_for_async_insert: 1 },
     values: [
       {
         userId,

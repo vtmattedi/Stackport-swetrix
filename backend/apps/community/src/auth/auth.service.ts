@@ -36,6 +36,20 @@ import { LetterTemplate } from '../mailer/letter'
 const REDIS_OIDC_SESSION_TIMEOUT = 60 * 5 // 5 minutes
 const getOIDCRedisKey = (uuid: string) => `${REDIS_OIDC_SESSION_KEY}:${uuid}`
 const generateOIDCState = () => `openid-connect:${randomUUID()}`
+const bindingHash = (value: string) => createHash('sha256').update(value).digest('hex')
+const managedUser = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)
+const subjectId = (issuer: string, sub: string) => {
+  const bytes = createHash('sha256').update('mw-analytics:subject:v1\0').update(JSON.stringify([issuer, sub])).digest().subarray(0, 16)
+  bytes[6] = (bytes[6] & 15) | 128
+  bytes[8] = (bytes[8] & 63) | 128
+  const s = bytes.toString('hex')
+  return [s.slice(0, 8), s.slice(8, 12), s.slice(12, 16), s.slice(16, 20), s.slice(20)].join('-')
+}
+const validBinding = (s: string) => typeof s === 'string' && /^[A-Za-z0-9_-]{43}$/.test(s)
+const compareDelete = async (key: string, value: string) => Number(await redis.eval(
+  'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end', 1, key, value,
+)) === 1
+const basicPart = (value: string) => new URLSearchParams({ v: value }).toString().slice(2)
 
 @Injectable()
 export class AuthService {
@@ -111,32 +125,38 @@ export class AuthService {
     return randomBytes(64).toString('hex').slice(0, length)
   }
 
-  private async getOrCreateUserByEmail(email: string) {
-    const existingUser = await this.userService.findOne({ email })
-
-    if (existingUser && existingUser.id) {
-      return existingUser
+  private async getOrCreateOidcUser(issuer: string, sub: string, info: any) {
+    const id = subjectId(issuer, sub)
+    const existing = await this.userService.findOne({ id })
+    if (existing?.id) return existing
+    if (this.configService.get('OIDC_ALLOW_PROVISIONING') !== 'true') {
+      throw new BadRequestException('OIDC account provisioning is disabled')
     }
-
-    // Treat as registration attempt; respect registration-disabled setting
-    const isRegistrationDisabled = await this.isRegistrationDisabled()
-
-    if (isRegistrationDisabled) {
-      throw new BadRequestException('Registration is disabled')
+    if (typeof info.email !== 'string' || info.email_verified !== true) {
+      throw new BadRequestException('A verified email is required for a new analytics profile')
     }
-
-    const randomPassword = this.generateRandomPassword(48)
-    const hashedPassword = await this.hashPassword(randomPassword)
-
-    const createdUser = await this.userService.create({
-      email,
-      password: hashedPassword,
-    })
-
-    // Assign any pre-v4 unassigned projects to the newly registered user
-    await this.assignUnassignedProjectsToUser(createdUser.id)
-
-    return createdUser
+    const email = info.email.trim().toLowerCase()
+    if (!email || email.length > 254) throw new BadRequestException('Invalid profile email')
+    const lock = 'mw-oidc:provisioning-lock'
+    const lease = randomUUID()
+    if (await redis.set(lock, lease, 'EX', 120, 'NX') !== 'OK') {
+      throw new ConflictException('Provisioning in progress; start sign-in again')
+    }
+    try {
+      const current = await this.userService.findOne({ id })
+      if (current?.id) return current
+      if (await this.userService.findOne({ email })) {
+        throw new ConflictException('Existing email belongs to a different local account; explicit linking is required')
+      }
+      const password = await this.hashPassword(this.generateRandomPassword(48))
+      const first = (await this.userService.count()) === 0
+      const created = await this.userService.create({ email, password }, id)
+      if (!created?.id) throw new InternalServerErrorException('Could not provision local user')
+      if (first) await this.assignUnassignedProjectsToUser(id)
+      return created
+    } finally {
+      await compareDelete(lock, lease)
+    }
   }
 
   async isRegistrationDisabled() {
@@ -196,6 +216,7 @@ export class AuthService {
     email: string,
     headers: Record<string, string>,
   ) {
+    if (managedUser(userId)) return
     const urlBase = headers.origin || ''
 
     const token = randomUUID()
@@ -249,6 +270,7 @@ export class AuthService {
   }
 
   public async resetPassword(userId: string, password: string): Promise<void> {
+    if (managedUser(userId)) throw new BadRequestException('Use MW Identity to manage this account')
     const hashedPassword = await this.hashPassword(password)
 
     await this.userService.update(userId, {
@@ -261,7 +283,7 @@ export class AuthService {
   async getBasicUser(email: string, password: string): Promise<User | null> {
     const user = await this.userService.findOne({ email })
 
-    if (user && (await this.comparePassword(password, user.password))) {
+    if (user && !managedUser(user.id) && (await this.comparePassword(password, user.password))) {
       return user
     }
 
@@ -334,269 +356,126 @@ export class AuthService {
   }
 
   getOidcConfig() {
-    return {
-      discoveryURL: this.configService.get('OIDC_DISCOVERY_URL'),
-      clientID: this.configService.get('OIDC_CLIENT_ID'),
-      clientSecret: this.configService.get('OIDC_CLIENT_SECRET'),
-      prompt: this.configService.get('OIDC_PROMPT') || 'select_account',
-      scope: 'openid email profile',
+    const issuer = this.configService.get<string>('OIDC_ISSUER')
+    const discoveryURL = this.configService.get<string>('OIDC_DISCOVERY_URL')
+    const clientID = this.configService.get<string>('OIDC_CLIENT_ID')
+    const clientSecret = this.configService.get<string>('OIDC_CLIENT_SECRET')
+    const base = this.configService.get<string>('BASE_URL')
+    if (!issuer || !discoveryURL || !clientID || !clientSecret || !base) throw new BadRequestException('Incomplete MW OIDC configuration')
+    const u = new URL(issuer)
+    const rp = new URL(base)
+    if (u.protocol !== 'https:' || u.origin !== issuer || rp.protocol !== 'https:' || rp.origin !== base ||
+        discoveryURL !== issuer + '/.well-known/openid-configuration') throw new BadRequestException('Invalid MW OIDC issuer, discovery or BASE_URL')
+    return { issuer, discoveryURL, clientID, clientSecret, redirectUrl: base + '/socialised',
+      prompt: this.configService.get<string>('OIDC_PROMPT') || 'select_account', scope: 'openid email profile' }
+  }
+
+  private async oidcFetch(stage: string, url: string, options: RequestInit = {}) {
+    try {
+      const response = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(10000) })
+      if (!response.ok) {
+        console.error('[MW OIDC] ' + stage + ' HTTP ' + response.status)
+        throw new BadRequestException('OIDC ' + stage + ' failed')
+      }
+      return await response.json()
+    } catch (error) {
+      console.error('[MW OIDC] ' + stage + ' failed: ' + ((error as any)?.cause?.code || (error as Error)?.name || 'unknown'))
+      throw new BadRequestException('OIDC ' + stage + ' failed; check API logs')
     }
   }
 
   async getOidcDiscovery() {
     const config = this.getOidcConfig()
-    const discoveryURL = config.discoveryURL
-    const response = await fetch(discoveryURL)
-
-    if (!response.ok) {
-      throw new BadRequestException('Failed to fetch OIDC discovery document')
-    }
-
-    return response.json()
+    const d = await this.oidcFetch('discovery', config.discoveryURL)
+    if (d.issuer !== config.issuer ||
+        d.authorization_endpoint !== config.issuer + '/oauth/authorize' ||
+        d.token_endpoint !== config.issuer + '/oauth/token' ||
+        d.jwks_uri !== config.issuer + '/oauth/jwks' ||
+        d.userinfo_endpoint !== config.issuer + '/oauth/userinfo' ||
+        !d.code_challenge_methods_supported?.includes('S256') ||
+        !d.id_token_signing_alg_values_supported?.includes('RS256') ||
+        !d.token_endpoint_auth_methods_supported?.includes('client_secret_basic') ||
+        d.authorization_response_iss_parameter_supported !== true) throw new BadRequestException('OIDC discovery does not match MW Identity contract')
+    return d
   }
 
-  async generateOidcAuthUrl(redirectUrl: string) {
-    try {
-      const uuid = generateOIDCState()
-
-      const discovery = await this.getOidcDiscovery()
-      const config = this.getOidcConfig()
-      const codeVerifier = discovery.code_challenge_methods_supported?.includes(
-        'S256',
-      )
-        ? randomBytes(32).toString('base64url')
-        : undefined
-      const authUrl = new URL(discovery.authorization_endpoint)
-      const params = new URLSearchParams({
-        client_id: config.clientID,
-        response_type: 'code',
-        scope: config.scope,
-        redirect_uri: redirectUrl,
-        state: uuid,
-        prompt: config.prompt,
-      })
-
-      if (codeVerifier) {
-        params.set('code_challenge_method', 'S256')
-        params.set(
-          'code_challenge',
-          createHash('sha256').update(codeVerifier).digest('base64url'),
-        )
-      }
-
-      params.forEach((value, key) => authUrl.searchParams.set(key, value))
-
-      await redis.set(
-        getOIDCRedisKey(uuid),
-        JSON.stringify({ codeVerifier, redirectUrl }),
-        'EX',
-        REDIS_OIDC_SESSION_TIMEOUT,
-      )
-
-      return {
-        auth_url: authUrl.toString(),
-        uuid,
-        expires_in: REDIS_OIDC_SESSION_TIMEOUT * 1000, // milliseconds
-      }
-    } catch (reason) {
-      console.error(`[ERROR][AuthService -> generateOidcAuthUrl]: ${reason}`)
-      throw new InternalServerErrorException(
-        'Something went wrong, please try again',
-      )
-    }
-  }
-
-  async getIdToken(tokenData: any, discovery: any): Promise<JWTPayload> {
-    if (!tokenData?.id_token) {
-      throw new BadRequestException('ID token missing in token response')
-    }
-
+  async generateOidcAuthUrl(redirectUrl: string, browserBinding: string) {
     const config = this.getOidcConfig()
-    let idToken: JWTPayload
-
-    try {
-      const { payload } = await jwtVerify(
-        tokenData.id_token,
-        createRemoteJWKSet(new URL(discovery.jwks_uri)),
-        {
-          issuer: discovery.issuer,
-          audience: config.clientID,
-          algorithms: [
-            'RS256',
-            'RS384',
-            'RS512',
-            'PS256',
-            'PS384',
-            'PS512',
-            'ES256',
-            'ES384',
-            'ES512',
-            'EdDSA',
-          ],
-          requiredClaims: ['iss', 'sub', 'aud', 'exp', 'iat'],
-        },
-      )
-      idToken = payload
-    } catch (reason) {
-      console.error(`[ERROR][AuthService -> getIdToken]: ${reason}`)
-      throw new BadRequestException('Invalid ID token')
-    }
-
-    const now = Math.floor(Date.now() / 1000)
-    const maxClockSkew = 300
-
-    if (idToken.iat > now + maxClockSkew) {
-      throw new BadRequestException(
-        'ID token issued in the future or invalid iat (check clock skew)',
-      )
-    }
-
-    return idToken
-  }
-
-  async processOidcToken(code: string, state: string, redirectUrl: string) {
-    const config = this.getOidcConfig()
-
-    const oidcRedisKey = getOIDCRedisKey(state)
-    const sessionData = await redis.get(oidcRedisKey)
-
-    if (sessionData === null) {
-      throw new BadRequestException(
-        'No authentication session opened for the provided state',
-      )
-    }
-
-    const session = sessionData ? JSON.parse(sessionData) : {}
-
-    if (session.id) {
-      return
-    }
-
-    if (session.redirectUrl && session.redirectUrl !== redirectUrl) {
-      throw new BadRequestException(
-        'Invalid redirect URL for authentication session',
-      )
-    }
-
+    if (!validBinding(browserBinding) || redirectUrl !== config.redirectUrl) throw new BadRequestException('Invalid OIDC browser binding or redirect URI')
     const discovery = await this.getOidcDiscovery()
-    const tokenParams = new URLSearchParams({
-      grant_type: 'authorization_code',
-      client_id: config.clientID,
-      code,
-      redirect_uri: session.redirectUrl || redirectUrl,
+    const uuid = generateOIDCState()
+    const codeVerifier = randomBytes(32).toString('base64url')
+    const nonce = randomBytes(32).toString('base64url')
+    const authUrl = new URL(discovery.authorization_endpoint)
+    const params = new URLSearchParams({
+      client_id: config.clientID, response_type: 'code', scope: config.scope,
+      redirect_uri: config.redirectUrl, state: uuid, nonce, prompt: config.prompt,
+      code_challenge_method: 'S256', code_challenge: createHash('sha256').update(codeVerifier).digest('base64url'),
     })
-
-    if (config.clientSecret) {
-      tokenParams.set('client_secret', config.clientSecret)
-    }
-
-    if (session.codeVerifier) {
-      tokenParams.set('code_verifier', session.codeVerifier)
-    }
-
-    const tokenResponse = await fetch(discovery.token_endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Accept: 'application/json',
-      },
-      body: tokenParams.toString(),
-    })
-
-    const tokenData = await tokenResponse.json()
-
-    if (!tokenResponse.ok || tokenData.error) {
-      throw new BadRequestException(
-        tokenData.error_description || 'Unknown error',
-      )
-    }
-
-    // Extract and validate ID token claims
-    const idToken = await this.getIdToken(tokenData, discovery)
-
-    const emailClaimRaw = idToken.email
-
-    if (!emailClaimRaw || typeof emailClaimRaw !== 'string') {
-      throw new BadRequestException('Email claim missing in ID token')
-    }
-
-    const email = emailClaimRaw.trim().toLowerCase()
-
-    // Find or create user by email
-    const user = await this.getOrCreateUserByEmail(email)
-
-    // Store resolved user id in the existing OIDC session
-    const dataToStore = JSON.stringify({ id: user.id })
-
-    await redis.set(oidcRedisKey, dataToStore, 'EX', REDIS_OIDC_SESSION_TIMEOUT)
+    params.forEach((value, key) => authUrl.searchParams.set(key, value))
+    await redis.set(getOIDCRedisKey(uuid), JSON.stringify({ codeVerifier, nonce, redirectUrl, issuer: config.issuer,
+      binding: bindingHash(browserBinding) }), 'EX', REDIS_OIDC_SESSION_TIMEOUT)
+    return { auth_url: authUrl.toString(), uuid, expires_in: REDIS_OIDC_SESSION_TIMEOUT * 1000 }
   }
 
-  /**
-   * Checks whether the OIDC session identified by the provided state already contains
-   * resolved user data. This is used to gracefully handle duplicate callback deliveries
-   * or double-invocation scenarios in the client where the same code might be posted twice.
-   */
-  async isOidcSessionReady(state: string): Promise<boolean> {
-    const oidcRedisKey = getOIDCRedisKey(state)
-    const data = await redis.get(oidcRedisKey)
-
-    return Boolean(data && JSON.parse(data).id)
-  }
-
-  async doesOidcSessionExist(state: string): Promise<boolean> {
-    const oidcRedisKey = getOIDCRedisKey(state)
-    const exists = await redis.exists(oidcRedisKey)
-    return Boolean(exists)
-  }
-
-  async processHash(state: string) {
-    if (!state) {
-      throw new BadRequestException('Missing state parameter')
-    }
-
-    const oidcRedisKey = getOIDCRedisKey(state)
-    const exists = await redis.exists(oidcRedisKey)
-
-    if (!exists) {
-      throw new BadRequestException(
-        'No authentication session opened for the provided state',
-      )
-    }
-
-    const data = await redis.get(oidcRedisKey)
-
-    if (!data) {
-      throw new ConflictException(
-        'Authentication session is opened but no data found',
-      )
-    }
-
-    let payload
-
-    try {
-      payload = JSON.parse(data)
-    } catch (reason) {
-      console.error(
-        `[ERROR][AuthService -> authenticateGoogle -> JSON.parse]: ${reason} - ${data}`,
-      )
-      throw new InternalServerErrorException(
-        'Session related data is corrupted',
-      )
-    }
-
-    if (!payload.id) {
-      throw new ConflictException(
-        'Authentication session is opened but no data found',
-      )
-    }
-
-    await redis.del(oidcRedisKey)
-
+  async getIdToken(tokenData: any, discovery: any, nonce: string): Promise<JWTPayload> {
+    const config = this.getOidcConfig()
+    if (typeof tokenData?.id_token !== 'string' || typeof tokenData?.access_token !== 'string') throw new BadRequestException('OIDC token response missing required tokens')
+    const { payload, protectedHeader } = await jwtVerify(tokenData.id_token,
+      createRemoteJWKSet(new URL(discovery.jwks_uri), { timeoutDuration: 10000 }),
+      { issuer: config.issuer, audience: config.clientID, algorithms: ['RS256'],
+        requiredClaims: ['iss', 'sub', 'aud', 'exp', 'iat', 'nonce', 'at_hash'], clockTolerance: 5 })
+    const now = Math.floor(Date.now() / 1000)
+    const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud]
+    const accessHash = createHash('sha256').update(tokenData.access_token).digest().subarray(0, 16).toString('base64url')
+    if (!protectedHeader.kid || !payload.sub || payload.nonce !== nonce ||
+        audiences.length !== 1 || audiences[0] !== config.clientID ||
+        (payload.azp !== undefined && payload.azp !== config.clientID) ||
+        typeof payload.iat !== 'number' || typeof payload.exp !== 'number' ||
+        payload.iat > now + 5 || payload.iat < now - 305 ||
+        payload.exp <= payload.iat || payload.exp - payload.iat > 300 || payload.at_hash !== accessHash) throw new BadRequestException('Invalid MW ID token claims')
     return payload
   }
 
-  async authenticateOidc(state: string) {
-    const { id } = await this.processHash(state)
+  async processOidcToken(code: string, state: string, redirectUrl: string, responseIssuer: string, browserBinding: string) {
+    const config = this.getOidcConfig()
+    const key = getOIDCRedisKey(state)
+    if (!validBinding(browserBinding) || responseIssuer !== config.issuer || redirectUrl !== config.redirectUrl) throw new BadRequestException('Invalid OIDC callback issuer, binding or redirect URI')
+    const raw = await redis.get(key)
+    if (!raw) throw new BadRequestException('OIDC transaction expired or consumed')
+    const session = JSON.parse(raw)
+    if (session.binding !== bindingHash(browserBinding) || session.issuer !== config.issuer ||
+        session.redirectUrl !== redirectUrl || !session.nonce || !session.codeVerifier ||
+        !(await compareDelete(key, raw))) throw new BadRequestException('Invalid or reused OIDC transaction')
+    const discovery = await this.getOidcDiscovery()
+    const tokenParams = new URLSearchParams({ grant_type: 'authorization_code', code,
+      redirect_uri: config.redirectUrl, code_verifier: session.codeVerifier })
+    const basic = Buffer.from(basicPart(config.clientID) + ':' + basicPart(config.clientSecret)).toString('base64')
+    const tokenData = await this.oidcFetch('token', discovery.token_endpoint, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json', Authorization: 'Basic ' + basic }, body: tokenParams.toString(),
+    })
+    const idToken = await this.getIdToken(tokenData, discovery, session.nonce)
+    const info = await this.oidcFetch('userinfo', discovery.userinfo_endpoint, {
+      headers: { Authorization: 'Bearer ' + tokenData.access_token, Accept: 'application/json' },
+    })
+    if (info.sub !== idToken.sub) throw new BadRequestException('UserInfo subject mismatch')
+    const user = await this.getOrCreateOidcUser(config.issuer, idToken.sub, info)
+    await redis.set(key, JSON.stringify({ id: user.id, binding: session.binding }), 'EX', REDIS_OIDC_SESSION_TIMEOUT)
+  }
+
+  async processHash(state: string, browserBinding: string) {
+    if (!validBinding(browserBinding)) throw new BadRequestException('Missing OIDC browser binding')
+    const key = getOIDCRedisKey(state)
+    const raw = await redis.get(key)
+    if (!raw) throw new ConflictException('Authentication is not complete')
+    const payload = JSON.parse(raw)
+    if (payload.binding !== bindingHash(browserBinding) || !payload.id || !(await compareDelete(key, raw))) throw new ConflictException('Authentication is not complete or has been consumed')
+    return payload
+  }
+
+  async authenticateOidc(state: string, browserBinding: string) {
+    const { id } = await this.processHash(state, browserBinding)
 
     try {
       const user = await this.userService.findOne({ id })

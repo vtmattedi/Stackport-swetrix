@@ -412,7 +412,7 @@ export class AuthController {
     const ip = getIPFromHeaders(headers) || reqIP || ''
     await checkRateLimit(ip, 'oidc-initiate', 15, 1800)
 
-    return this.authService.generateOidcAuthUrl(body.redirectUrl)
+    return this.authService.generateOidcAuthUrl(body.redirectUrl, body.browserBinding)
   }
 
   @ApiOperation({ summary: 'OIDC callback handler' })
@@ -440,20 +440,10 @@ export class AuthController {
     const { code, hash, redirectUrl } = body
 
     try {
-      await this.authService.processOidcToken(code, hash, redirectUrl)
+      await this.authService.processOidcToken(code, hash, redirectUrl, body.responseIssuer, body.browserBinding)
       return res.status(HttpStatus.CREATED).end()
     } catch (reason) {
-      // If the session already contains user data (duplicate callback), treat as success
-      try {
-        const isReady = await this.authService.isOidcSessionReady(hash)
-        if (isReady) {
-          return res.status(HttpStatus.CREATED).end()
-        }
-      } catch {
-        // ignore readiness check errors
-      }
-
-      console.error('[ERROR] OIDC Callback Error:', reason)
+      console.error('[MW OIDC] Callback rejected: ' + (reason instanceof Error ? reason.name : 'unknown'))
       return res
         .status(HttpStatus.BAD_REQUEST)
         .json({ error: 'Authentication failed' })
@@ -464,8 +454,8 @@ export class AuthController {
   @Post('oidc/hash')
   @Public()
   async getJWTByHash(@Body() body: OIDCGetJWTByHashDto): Promise<any> {
-    const { hash } = body
-
-    return this.authService.authenticateOidc(hash)
+    if (!OIDC_ENABLED) throw new BadRequestException('OIDC authentication is not enabled')
+    const { hash, browserBinding } = body
+    return this.authService.authenticateOidc(hash, browserBinding)
   }
 }

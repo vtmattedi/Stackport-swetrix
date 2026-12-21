@@ -2,6 +2,10 @@ import { ApiProperty } from '@nestjs/swagger'
 import { IsString, IsOptional } from 'class-validator'
 
 export class OIDCInitiateDto {
+  @ApiProperty({ description: 'Server-held browser binding' })
+  @IsString()
+  browserBinding: string
+
   @ApiProperty({
     description: 'Redirect URL after successful authentication',
   })
@@ -19,6 +23,14 @@ export class OIDCInitiateDto {
 }
 
 export class OIDCProcessTokenDto {
+  @ApiProperty({ description: 'Server-held browser binding' })
+  @IsString()
+  browserBinding: string
+
+  @ApiProperty({ description: 'Authorization response issuer' })
+  @IsString()
+  responseIssuer: string
+
   @ApiProperty({ description: 'Code from the OIDC callback' })
   @IsString()
   code: string
@@ -37,6 +49,10 @@ export class OIDCProcessTokenDto {
 }
 
 export class OIDCGetJWTByHashDto {
+  @ApiProperty({ description: 'Server-held browser binding' })
+  @IsString()
+  browserBinding: string
+
   @ApiProperty({
     description: 'OIDC session identifier',
     example: '123e4567-e89b-12d3-a456-426614174000',

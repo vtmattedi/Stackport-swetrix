@@ -144,12 +144,12 @@ export class UserService {
     })
   }
 
-  async create(user: Pick<ClickhouseInputUser, 'email' | 'password'>) {
-    const id = randomUUID()
+  async create(user: Pick<ClickhouseInputUser, 'email' | 'password'>, id: string = randomUUID()) {
 
     await clickhouse.insert({
       table: 'user',
       format: 'JSONEachRow',
+      clickhouse_settings: { async_insert: 0, wait_for_async_insert: 1 },
       values: [
         {
           id,
