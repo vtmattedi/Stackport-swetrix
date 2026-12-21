@@ -55,8 +55,10 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       FROM_EMAIL: ${FROM_EMAIL:-}
       SMTP_MOCK: "${SMTP_MOCK:-false}"
-      OIDC_ENABLED: "false"
-      OIDC_ONLY_AUTH: "false"
+      OIDC_ISSUER: ${OIDC_ISSUER:-https://identity.mattediworks.com}
+      OIDC_ALLOW_PROVISIONING: "${OIDC_ALLOW_PROVISIONING:-false}"
+      OIDC_ENABLED: "${OIDC_ENABLED:-false}"
+      OIDC_ONLY_AUTH: "${OIDC_ONLY_AUTH:-false}"
       OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL:-https://identity.mattediworks.com/.well-known/openid-configuration}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}

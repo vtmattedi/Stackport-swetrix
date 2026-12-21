@@ -48,6 +48,11 @@ server {
         proxy_pass http://$frontend/ping;
     }
 
+    # Browser OIDC requests go through the frontend server, not the public API.
+    location ~* ^/backend/(?:v1/)?auth/oidc(?:/|$) {
+        return 404;
+    }
+
     location /backend/ {
         client_max_body_size 1m;
         rewrite ^/backend(/.*)$ $1 break;
