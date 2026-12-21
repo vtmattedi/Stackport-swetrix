@@ -1617,8 +1617,10 @@ export async function generateSSOAuthURLServer(
   request: Request,
   provider: SSOProvider,
   redirectUrl?: string,
+  browserBinding?: string,
 ): Promise<ServerFetchResult<SSOAuthURLResponse>> {
-  const payload: { provider: SSOProvider; redirectUrl?: string } = { provider }
+  const payload: { provider: SSOProvider; redirectUrl?: string; browserBinding?: string } = { provider }
+  if (browserBinding) payload.browserBinding = browserBinding
   if (redirectUrl) {
     payload.redirectUrl = redirectUrl
   }
@@ -1644,10 +1646,11 @@ export async function getJWTBySSOHashServer(
   request: Request,
   hash: string,
   provider: SSOProvider,
+  browserBinding?: string,
 ): Promise<ServerFetchResult<SSOHashResponse>> {
   const endpoint =
     provider === 'openid-connect' ? 'v1/auth/oidc/hash' : 'v1/auth/sso/hash'
-  const body = provider === 'openid-connect' ? { hash } : { hash, provider }
+  const body = provider === 'openid-connect' ? { hash, browserBinding } : { hash, provider }
 
   return serverFetch<SSOHashResponse>(request, endpoint, {
     method: 'POST',
@@ -1661,10 +1664,12 @@ export async function processSSOTokenCommunityEditionServer(
   code: string,
   hash: string,
   redirectUrl: string,
+  responseIssuer: string,
+  browserBinding: string,
 ): Promise<ServerFetchResult<unknown>> {
   return serverFetch<unknown>(request, 'v1/auth/oidc/process-token', {
     method: 'POST',
-    body: { code, hash, redirectUrl },
+    body: { code, hash, redirectUrl, responseIssuer, browserBinding },
     skipAuth: true,
   })
 }

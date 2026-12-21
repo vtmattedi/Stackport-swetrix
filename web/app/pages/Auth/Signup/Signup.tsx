@@ -153,7 +153,7 @@ const Signup = ({ site = null }: SignupProps) => {
         uuid,
         auth_url: authUrl,
         expires_in: expiresIn,
-      } = await generateSSOAuthURL(provider)
+      } = await generateSSOAuthURL(provider, `${window.location.origin}${routes.socialised}`)
 
       const safeAuthUrl = (() => {
         try {

@@ -26,6 +26,7 @@ const Socialised = () => {
     const state = searchParams.get('state')
     const accessToken = searchParams.get('access_token')
     const code = searchParams.get('code')
+    const responseIssuer = searchParams.get('iss')
     const provider = _split(state, ':')[0]
 
     // Prevent duplicate callback processing in React 18 StrictMode (dev) or other double-invocation scenarios
@@ -69,7 +70,7 @@ const Socialised = () => {
     }
 
     const processCodeCommunityEdition = async () => {
-      if (!state || !code) {
+      if (!state || !code || !responseIssuer) {
         setIsError(true)
         setLoading(false)
         return
@@ -79,10 +80,12 @@ const Socialised = () => {
         if (processedKey) {
           sessionStorage.setItem(processedKey, '1')
         }
+        window.history.replaceState(null, '', window.location.pathname)
         await processSSOTokenCommunityEdition(
           code,
           state,
           `${window.location.origin}${routes.socialised}`,
+          responseIssuer,
         )
       } catch (reason) {
         setIsError(true)

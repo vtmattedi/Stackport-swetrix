@@ -67,6 +67,7 @@ export function useAuthProxy() {
       code: string,
       hash: string,
       redirectUrl: string,
+      responseIssuer: string,
     ): Promise<unknown> => {
       const response = await fetch('/api/auth', {
         method: 'POST',
@@ -76,6 +77,7 @@ export function useAuthProxy() {
           code,
           hash,
           redirectUrl,
+          responseIssuer,
         }),
       })
       const result = (await response.json()) as ProxyResponse<unknown>
