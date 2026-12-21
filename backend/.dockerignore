@@ -1,2 +1,7 @@
 node_modules
 dist
+# Never send managed secrets or VCS metadata to image builds.
+.env
+.env.*
+!.env.example
+.git

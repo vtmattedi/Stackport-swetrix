@@ -6,3 +6,8 @@
 /.cache
 /public/build
 /build
+# Never send managed secrets or VCS metadata to image builds.
+.env
+.env.*
+!.env.example
+.git
