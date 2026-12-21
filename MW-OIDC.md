@@ -1,4 +1,4 @@
-# MW Identity experimental OIDC integration
+# MW Identity sign-in for Swetrix Community Edition
 
 Upstream corresponding source: https://github.com/Swetrix/swetrix/tree/4feb239160b6fa204763d416033f6086bbda9a84 (AGPL-3.0; retain upstream license and notices).
 The original experimental patches are now applied directly to native source in this fork.
@@ -6,16 +6,16 @@ Corresponding modified source is this fork. Retain the license and provide sourc
 
 ## Deploy
 
-Branch mw-oidc, docker-compose.stackport.yml, existing persistent volumes and gateway:80. The upstream source build can require several GB RAM, significant disk and internet access. Validate on a suitably sized Docker build host; do not disable Stackport security controls. This branch has not yet been built or runtime-tested. Roll back to main if either image fails. Do not delete volumes.
+Use `feature/oidc` and `docker-compose.stackport.yml`. Route HTTPS to `gateway:80` and retain the existing ClickHouse and Redis volumes. The source build requires several GB of RAM and internet access.
 
-Configure a Private MW Identity application/environment with a confidential client, client_secret_basic, Code + S256, exact https://apoc.mattediworks.com/socialised callback, eligible test subjects, openid/email/profile, and explicit UserInfo resource grant https://identity.mattediworks.com/oauth/userinfo. No offline_access or back-channel logout for this experiment.
+Configure a private MW Identity v2 application and environment with eligible subjects. Register a confidential client with `client_secret_basic`, authorization code with S256, the `openid`, `email` and `profile` scopes, and a grant to the issuer's `/oauth/userinfo` resource. Register the exact `${BASE_URL}/socialised` callback. For the example deployment that is `https://apoc.mattediworks.com/socialised`.
 
 Stackport .env additions/changes:
 - OIDC_ISSUER=https://identity.mattediworks.com
 - OIDC_DISCOVERY_URL=https://identity.mattediworks.com/.well-known/openid-configuration
-- OIDC_ENABLED=true
+- OIDC_ENABLED=true enables the MW Identity button on sign-in and sign-up.
 - OIDC_ALLOW_PROVISIONING=true (temporarily; false after intended users provision)
-- OIDC_ONLY_AUTH=false until first successful test; true only after confirming recovery and existing local-account access implications.
+- OIDC_ONLY_AUTH=false keeps local password sign-in available for existing local accounts. With `true`, password sign-in and registration are disabled. Confirm operator access through MW Identity before enabling that mode.
 - OIDC_CLIENT_ID and OIDC_CLIENT_SECRET: actual confidential credentials.
 - Keep DISABLE_REGISTRATION=true. Stock Swetrix allows first password account even with this setting; restrict access during bootstrap. Keep actual proxy trust CIDR restricted. No mocked SMTP in production.
 
@@ -23,17 +23,19 @@ Provisioning is separate from password signup. A verified email is required for 
 
 ## Security and changes
 
-A separate random host-only Secure HttpOnly cookie binds login initiation, callback and polling to the same browser. State and poll results are atomically consumed in Redis. The frontend uses a fixed redirect URI and checks same-origin requests. Callback requires response issuer; discovery is pinned to the exact issuer and known MW Identity endpoints. RS256/kid, client audience/azp, nonce, token times and at_hash are checked before subject-matched UserInfo. No OP tokens retained after login. Direct OIDC API paths are blocked by gateway; the frontend server calls them internally. Both login and signup provide the callback. User and refresh-token inserts are synchronous to address observed read-after-write failures. Auth cookies use Secure over HTTPS.
+A host-only Secure HttpOnly cookie binds initiation and callback to the same browser. The frontend checks the origin on initiation and uses a fixed redirect URI. The callback exchanges the code server-side, consumes the Redis transaction and result once, and sets Swetrix session cookies before redirecting to local 2FA, onboarding or the dashboard. It removes callback parameters before rendering a page. The frontend launcher and gateway omit callback query strings from access logs.
 
-This is a PoC, not a finished SSO relying party. Back-channel logout, OP sid/local session linkage, immediate revocation of existing local sessions, explicit account linking and full automated protocol tests are still missing. The Swetrix local session lifetime still applies. Do not onboard real clients.
+Discovery is pinned to the configured issuer and MW Identity v2 endpoints. The API verifies the callback issuer, RS256 signature and key ID, client audience, nonce, token times and access-token hash before fetching subject-matched UserInfo. The authorization request selects the UserInfo resource explicitly. Identity tokens stay on the server during sign-in and are discarded afterward. The gateway keeps the OIDC API endpoints internal.
+
+Swetrix logout ends the local session. Back-channel logout, immediate revocation of existing Swetrix sessions and explicit account linking remain outside this integration. When an account loses eligibility at MW Identity, its existing Swetrix session follows the local expiration and logout rules.
 
 ## Acceptance checks
 
-1. Build both image targets; verify patch application, TypeScript build and container health.
+1. Run `npm run test:community-startup` in `backend` and `npm run typecheck` in `web`. Build both Docker images and verify container health.
 2. Verify discovery TLS/DNS from the API container (no TLS bypass or internal HTTP workaround).
 3. Initiate from sign-in and sign-up; nonce, state, S256 and exact redirect present.
 4. Complete consent, Basic token exchange, UserInfo grant and first login; repeat login maps to same account.
 5. Wrong response issuer, nonce, aud, at_hash, missing browser cookie, state replay and stolen state from another browser must fail.
 6. Another subject or local account with same email must not be linked. Verify password reset cannot take over managed accounts.
-7. Verify local user and refresh-token inserts and dashboard login. Confirm no code/token/secret in logs.
-8. Test eligibility removal, logout and session expiry; implement and test back-channel logout before commercial rollout.
+7. Verify the dashboard, onboarding and local 2FA redirects. Inspect access logs for path-only callback entries.
+8. Verify eligibility removal blocks a new login. Verify Swetrix logout and local session expiry independently.

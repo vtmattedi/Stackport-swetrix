@@ -19,6 +19,7 @@ import { useAuthProxy } from '~/hooks/useAuthProxy'
 import { useLastAuthMethod } from '~/hooks/useLastAuthMethod'
 import {
   HAVE_I_BEEN_PWNED_URL,
+  isMwIdentityEnabled,
   isSelfhosted,
   TRIAL_DAYS,
 } from '~/lib/constants'
@@ -137,7 +138,7 @@ const Signup = ({ site = null }: SignupProps) => {
     setClearedErrors(new Set())
   }
 
-  const onSsoLogin = async (provider: SSOProvider) => {
+  const onSsoLogin = async (provider: Exclude<SSOProvider, 'openid-connect'>) => {
     const authWindow = openBrowserWindow('')
 
     if (!authWindow) {
@@ -160,19 +161,7 @@ const Signup = ({ site = null }: SignupProps) => {
           const parsed = new URL(authUrl)
           if (parsed.username || parsed.password) return null
 
-          // Prefer HTTPS for all providers; allow HTTP only for localhost-based OIDC in dev.
-          if (
-            parsed.protocol !== 'https:' &&
-            !(
-              provider === 'openid-connect' &&
-              parsed.protocol === 'http:' &&
-              (parsed.hostname === 'localhost' ||
-                parsed.hostname === '127.0.0.1' ||
-                parsed.hostname === '::1')
-            )
-          ) {
-            return null
-          }
+          if (parsed.protocol !== 'https:') return null
 
           if (
             provider === 'google' &&
@@ -292,54 +281,58 @@ const Signup = ({ site = null }: SignupProps) => {
             )}
           </div>
 
-          <div
-            className={cn(
-              'grid gap-3',
-              isSelfhosted ? 'grid-cols-1' : 'grid-cols-2',
-            )}
-          >
-            {isSelfhosted ? (
-              <OIDCAuth
-                onClick={() => onSsoLogin('openid-connect')}
-                disabled={isLoading}
-                className='w-full'
-                lastUsed={lastAuthMethod === 'openid-connect'}
-              />
-            ) : (
-              <>
-                <GoogleAuth
-                  onClick={() => onSsoLogin('google')}
-                  disabled={isLoading}
-                  lastUsed={lastAuthMethod === 'google'}
-                />
-                <GithubAuth
-                  onClick={() => onSsoLogin('github')}
-                  disabled={isLoading}
-                  lastUsed={lastAuthMethod === 'github'}
-                />
-              </>
-            )}
-          </div>
-
-          <div className='relative my-6'>
-            <div
-              className='absolute inset-0 flex items-center'
-              aria-hidden='true'
-            >
-              <div className='w-full border-t border-gray-200 dark:border-gray-700' />
-            </div>
-            <div className='relative flex justify-center text-sm'>
-              <Text
-                as='span'
-                colour='secondary'
-                size='sm'
-                className='inline-flex items-center gap-2 bg-gray-50 px-4 dark:bg-slate-950'
+          {(!isSelfhosted || isMwIdentityEnabled) && (
+            <>
+              <div
+                className={cn(
+                  'grid gap-3',
+                  isSelfhosted ? 'grid-cols-1' : 'grid-cols-2',
+                )}
               >
-                {t('auth.common.orContinueWith')} email
-                {lastAuthMethod === 'email' ? <AuthLastUsedBadge /> : null}
-              </Text>
-            </div>
-          </div>
+                {isSelfhosted ? (
+                  <OIDCAuth
+                    remember={true}
+                    disabled={isLoading}
+                    className='w-full'
+                    lastUsed={lastAuthMethod === 'openid-connect'}
+                  />
+                ) : (
+                  <>
+                    <GoogleAuth
+                      onClick={() => onSsoLogin('google')}
+                      disabled={isLoading}
+                      lastUsed={lastAuthMethod === 'google'}
+                    />
+                    <GithubAuth
+                      onClick={() => onSsoLogin('github')}
+                      disabled={isLoading}
+                      lastUsed={lastAuthMethod === 'github'}
+                    />
+                  </>
+                )}
+              </div>
+
+              <div className='relative my-6'>
+                <div
+                  className='absolute inset-0 flex items-center'
+                  aria-hidden='true'
+                >
+                  <div className='w-full border-t border-gray-200 dark:border-gray-700' />
+                </div>
+                <div className='relative flex justify-center text-sm'>
+                  <Text
+                    as='span'
+                    colour='secondary'
+                    size='sm'
+                    className='inline-flex items-center gap-2 bg-gray-50 px-4 dark:bg-slate-950'
+                  >
+                    {t('auth.common.orContinueWith')} email
+                    {lastAuthMethod === 'email' ? <AuthLastUsedBadge /> : null}
+                  </Text>
+                </div>
+              </div>
+            </>
+          )}
 
           <Form method='post' className='space-y-4' onSubmit={handleFormSubmit}>
             <Input

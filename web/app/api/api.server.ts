@@ -1633,6 +1633,7 @@ export async function generateSSOAuthURLServer(
   return serverFetch<SSOAuthURLResponse>(request, endpoint, {
     method: 'POST',
     body: payload,
+    headers: provider === 'openid-connect' ? { 'X-Real-IP': request.headers.get('x-real-ip') || '' } : undefined,
     skipAuth: true,
   })
 }
@@ -1670,6 +1671,8 @@ export async function processSSOTokenCommunityEditionServer(
   return serverFetch<unknown>(request, 'v1/auth/oidc/process-token', {
     method: 'POST',
     body: { code, hash, redirectUrl, responseIssuer, browserBinding },
+    headers: { 'X-Real-IP': request.headers.get('x-real-ip') || '' },
+    timeoutMs: 45000,
     skipAuth: true,
   })
 }

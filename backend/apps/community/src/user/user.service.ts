@@ -57,6 +57,17 @@ export class UserService {
     return this.formatUser(data[0])
   }
 
+  async hasEmailIgnoringCase(email: string): Promise<boolean> {
+    const { data } = await clickhouse
+      .query({
+        query: `SELECT 1 FROM user WHERE lowerUTF8(email) = lowerUTF8({email:String}) LIMIT 1`,
+        query_params: { email },
+      })
+      .then((resultSet) => resultSet.json())
+
+    return data.length > 0
+  }
+
   async update(userId: string, update: Partial<ClickhouseInputUser>) {
     const allowedKeys: Array<keyof ClickhouseInputUser> = [
       'email',

@@ -1,34 +1,58 @@
 import cx from 'clsx'
 import { KeyIcon } from '@phosphor-icons/react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import AuthLastUsedBadge from '~/components/AuthLastUsedBadge'
+import { useAuthProxy } from '~/hooks/useAuthProxy'
 import Button from '~/ui/Button'
 
 interface OIDCAuthProps {
-  onClick: () => void
+  remember: boolean
   className?: string
   disabled?: boolean
   lastUsed?: boolean
 }
 
 const OIDCAuth = ({
-  onClick,
+  remember,
   className,
   disabled,
   lastUsed,
 }: OIDCAuthProps) => {
   const { t } = useTranslation()
+  const { generateSSOAuthURL } = useAuthProxy()
+  const [loading, setLoading] = useState(false)
+
+  const signIn = async () => {
+    setLoading(true)
+    try {
+      const { auth_url } = await generateSSOAuthURL(
+        'openid-connect',
+        undefined,
+        remember,
+      )
+      const url = new URL(auth_url)
+      if (url.protocol !== 'https:' || url.username || url.password) {
+        throw new Error('Invalid MW Identity authorization URL')
+      }
+      window.location.assign(url.href)
+    } catch {
+      toast.error(t('apiNotifications.socialisationAuthGenericError'))
+      setLoading(false)
+    }
+  }
 
   return (
     <Button
       variant='secondary'
       className={cx(className, 'relative flex items-center justify-center')}
-      onClick={onClick}
-      disabled={disabled}
+      onClick={signIn}
+      disabled={disabled || loading}
     >
       <KeyIcon className='mr-2 size-5' />
-      {t('auth.common.oidc')}
+      MW Identity
       {lastUsed ? (
         <AuthLastUsedBadge className='pointer-events-none absolute -top-2 right-2' />
       ) : null}

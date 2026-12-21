@@ -8,13 +8,14 @@ import { isSelfhosted, SSO_PROVIDERS } from '~/lib/constants'
 import StatusPage from '~/ui/StatusPage'
 import routes from '~/utils/routes'
 
-const Socialised = () => {
+const Socialised = ({ failed }: { failed: boolean }) => {
   const { t } = useTranslation('common')
   const [loading, setLoading] = useState(true)
   const [isError, setIsError] = useState(false)
-  const { processSSOToken, processSSOTokenCommunityEdition } = useAuthProxy()
+  const { processSSOToken } = useAuthProxy()
 
   useEffect(() => {
+    if (isSelfhosted) return
     // For some reason, Google redirects to a hash URL, let's fix it
     const _location = _replace(
       window.location.href,
@@ -26,15 +27,7 @@ const Socialised = () => {
     const state = searchParams.get('state')
     const accessToken = searchParams.get('access_token')
     const code = searchParams.get('code')
-    const responseIssuer = searchParams.get('iss')
     const provider = _split(state, ':')[0]
-
-    // Prevent duplicate callback processing in React 18 StrictMode (dev) or other double-invocation scenarios
-    const processedKey = state ? `oidc_processed:${state}` : null
-    if (processedKey && sessionStorage.getItem(processedKey) === '1') {
-      setLoading(false)
-      return
-    }
 
     const processCode = async () => {
       if (!state || !provider) {
@@ -69,53 +62,25 @@ const Socialised = () => {
       }
     }
 
-    const processCodeCommunityEdition = async () => {
-      if (!state || !code || !responseIssuer) {
-        setIsError(true)
-        setLoading(false)
-        return
-      }
-
-      try {
-        if (processedKey) {
-          sessionStorage.setItem(processedKey, '1')
-        }
-        window.history.replaceState(null, '', window.location.pathname)
-        await processSSOTokenCommunityEdition(
-          code,
-          state,
-          `${window.location.origin}${routes.socialised}`,
-          responseIssuer,
-        )
-      } catch (reason) {
-        setIsError(true)
-        setLoading(false)
-        console.error(`[ERROR] Error while processing OIDC code: ${reason}`)
-      } finally {
-        setLoading(false)
-      }
-    }
-
     setLoading(true)
+    processCode()
+  }, [processSSOToken])
 
-    if (isSelfhosted) {
-      processCodeCommunityEdition()
-    } else {
-      processCode()
-    }
-  }, [processSSOToken, processSSOTokenCommunityEdition])
-
-  if (loading) {
+  if (!failed && loading) {
     return <StatusPage loading />
   }
 
-  if (isError) {
+  if (failed || isError) {
     return (
       <StatusPage
         type='error'
         title={t('auth.socialisation.failed')}
         description={t('auth.socialisation.failedDesc')}
-        actions={[{ label: t('notFoundPage.support'), to: routes.contact }]}
+        actions={
+          failed
+            ? [{ label: t('auth.signin.title'), to: routes.signin }]
+            : [{ label: t('notFoundPage.support'), to: routes.contact }]
+        }
       />
     )
   }

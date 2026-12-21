@@ -29,6 +29,7 @@ services:
     restart: unless-stopped
     environment:
       BASE_URL: ${BASE_URL:-https://apoc.mattediworks.com}
+      OIDC_ENABLED: "${OIDC_ENABLED:-false}"
     depends_on:
       swetrix-api:
         condition: service_healthy

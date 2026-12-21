@@ -5,6 +5,7 @@
 // supports Node.js scripts, not shell scripts).
 
 const fs = require('node:fs')
+const { createRequire } = require('node:module')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
@@ -57,6 +58,16 @@ async function start() {
     if (!build.allowedActionOrigins.includes(host)) {
       build.allowedActionOrigins.push(host)
     }
+  }
+
+  if (process.env.__SELFHOSTED) {
+    // The React Router launcher uses Morgan's URL token for its access log.
+    const morgan = createRequire(cliPath)('morgan')
+    morgan.token('url', (request) => {
+      const url = request.originalUrl || request.url
+      const pathname = url.split('?')[0]
+      return /(?:^|\/)socialised(?:\.data)?\/?$/i.test(pathname) ? pathname : url
+    })
   }
 
   await import(pathToFileURL(cliPath).href)

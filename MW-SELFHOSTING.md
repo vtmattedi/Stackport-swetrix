@@ -11,7 +11,7 @@ Frontend/backend build directly from source. MCP builds from packages/mcp-server
 Preserve persistent ClickHouse and Redis data. Back up and test restore before cutover.
 The legacy apoc deployment remains on the archived Mw-Analytics repository; don't remove its volumes.
 OIDC disabled on baseline branch: upstream authentication is not compatible with MW Identity.
-Use separate mw-oidc branch for experimental authentication.
+See `feature/oidc` and [`MW-OIDC.md`](MW-OIDC.md) for MW Identity sign-in.
 
 ## Development
 

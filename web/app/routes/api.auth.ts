@@ -8,7 +8,6 @@ import {
 import {
   generateSSOAuthURLServer,
   getJWTBySSOHashServer,
-  processSSOTokenCommunityEditionServer,
   linkBySSOHashServer,
   processSSOTokenServer,
   processGSCTokenServer,
@@ -26,12 +25,14 @@ import {
   createAuthCookies,
   createLastAuthMethodCookie,
 } from '~/utils/session.server'
+import { isMwIdentityEnabled } from '~/lib/constants'
+import { createOidcBrowserCookie } from '~/utils/mwIdentity.server'
+import routes from '~/utils/routes'
 
 interface ProxyRequest {
   action:
     | 'generateSSOAuthURL'
     | 'getJWTBySSOHash'
-    | 'processSSOTokenCommunityEdition'
     | 'linkBySSOHash'
     | 'processSSOToken'
     | 'processGSCToken'
@@ -40,7 +41,6 @@ interface ProxyRequest {
     | 'linkSSOWithPassword'
   provider?: SSOProvider
   redirectUrl?: string
-  responseIssuer?: string
   hash?: string
   token?: string
   code?: string
@@ -60,17 +60,19 @@ interface ProxyResponse<T> {
 export async function action({ request }: ActionFunctionArgs) {
   const body = (await request.json()) as ProxyRequest
   const { action } = body
-  const isOidc = body.provider === 'openid-connect' || action === 'processSSOTokenCommunityEdition'
+  const isOidc = body.provider === 'openid-connect'
   const origin = process.env.BASE_URL
-  const cookieName = '__Host-mw_oidc'
-  const binding = request.headers.get('Cookie')?.split(';')
-    .map((c) => c.trim()).find((c) => c.startsWith(cookieName + '='))?.slice(cookieName.length + 1)
-  const valid = typeof binding === 'string' && /^[A-Za-z0-9_-]{43}$/.test(binding)
-  if (isOidc && (!origin || request.headers.get('Origin') !== origin)) {
-    return data<ProxyResponse<null>>({ data: null, error: 'Invalid OIDC request origin' }, { status: 403 })
-  }
-  if (isOidc && action !== 'generateSSOAuthURL' && !valid) {
-    return data<ProxyResponse<null>>({ data: null, error: 'OIDC browser transaction expired' }, { status: 403 })
+  if (
+    isOidc &&
+    (!isMwIdentityEnabled ||
+      action !== 'generateSSOAuthURL' ||
+      !origin ||
+      request.headers.get('Origin') !== origin)
+  ) {
+    return data<ProxyResponse<null>>(
+      { data: null, error: 'Invalid MW Identity request' },
+      { status: 403 },
+    )
   }
 
   try {
@@ -82,19 +84,38 @@ export async function action({ request }: ActionFunctionArgs) {
             { status: 400 },
           )
         }
-        const newBinding = isOidc ? randomBytes(32).toString('base64url') : undefined
+        const newBinding = isOidc
+          ? randomBytes(32).toString('base64url')
+          : undefined
         const result = await generateSSOAuthURLServer(
-          request, body.provider, isOidc ? origin + '/socialised' : body.redirectUrl, newBinding,
+          request,
+          body.provider,
+          isOidc ? `${origin}${routes.socialised}` : body.redirectUrl,
+          newBinding,
         )
-        return data<ProxyResponse<SSOAuthURLResponse>>({
-          data: result.data,
-          error: result.error
-            ? Array.isArray(result.error) ? result.error.join(', ') : result.error
-            : null,
-        }, isOidc && result.data && newBinding ? {
-          headers: { 'Set-Cookie': cookieName + '=' + newBinding + '; Path=/; Max-Age=300; Secure; HttpOnly; SameSite=Lax',
-            'Cache-Control': 'no-store' },
-        } : undefined)
+        const headers = isOidc
+          ? new Headers({ 'Cache-Control': 'no-store' })
+          : undefined
+        if (headers && result.data && newBinding) {
+          headers.set(
+            'Set-Cookie',
+            await createOidcBrowserCookie({
+              binding: newBinding,
+              remember: body.remember === true,
+            }),
+          )
+        }
+        return data<ProxyResponse<SSOAuthURLResponse>>(
+          {
+            data: result.data,
+            error: result.error
+              ? Array.isArray(result.error)
+                ? result.error.join(', ')
+                : result.error
+              : null,
+          },
+          { headers },
+        )
       }
 
       case 'getJWTBySSOHash': {
@@ -108,7 +129,6 @@ export async function action({ request }: ActionFunctionArgs) {
           request,
           body.hash,
           body.provider,
-          isOidc ? binding : undefined,
         )
 
         if (result.data) {
@@ -121,7 +141,6 @@ export async function action({ request }: ActionFunctionArgs) {
               remember,
             )
 
-            if (isOidc) cookies.push(cookieName + '=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax')
             if (!result.data.user.isTwoFactorAuthenticationEnabled) {
               cookies.push(createLastAuthMethodCookie(body.provider, remember))
             }
@@ -148,31 +167,6 @@ export async function action({ request }: ActionFunctionArgs) {
         }
 
         return data<ProxyResponse<SSOHashResponse>>({
-          data: result.data,
-          error: result.error
-            ? Array.isArray(result.error)
-              ? result.error.join(', ')
-              : result.error
-            : null,
-        })
-      }
-
-      case 'processSSOTokenCommunityEdition': {
-        if (!body.code || !body.hash || !body.redirectUrl || !body.responseIssuer || !binding) {
-          return data<ProxyResponse<null>>(
-            { data: null, error: 'code, hash, and redirectUrl are required' },
-            { status: 400 },
-          )
-        }
-        const result = await processSSOTokenCommunityEditionServer(
-          request,
-          body.code,
-          body.hash,
-          body.redirectUrl,
-          body.responseIssuer,
-          binding,
-        )
-        return data<ProxyResponse<unknown>>({
           data: result.data,
           error: result.error
             ? Array.isArray(result.error)

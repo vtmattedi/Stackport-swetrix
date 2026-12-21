@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url'
 const require = createRequire(import.meta.url)
 const routerUrl = pathToFileURL(require.resolve('react-router')).href
 
-function runLauncher(t, { baseUrl, envFile, origins, requests = [] } = {}) {
+function runLauncher(t, { baseUrl, envFile, origins, requests = [], selfHosted = false } = {}) {
   const directory = mkdtempSync(path.join(tmpdir(), 'swetrix-start-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const serveDirectory = path.join(
@@ -25,6 +25,13 @@ function runLauncher(t, { baseUrl, envFile, origins, requests = [] } = {}) {
   )
   mkdirSync(path.join(serveDirectory, 'dist'), { recursive: true })
   mkdirSync(path.join(directory, 'build/server'), { recursive: true })
+  const morganDirectory = path.join(directory, 'node_modules/morgan')
+  if (selfHosted) {
+    mkdirSync(morganDirectory)
+    writeFileSync(path.join(morganDirectory, 'index.js'), `
+      exports.token = (name, fn) => { exports[name] = fn }
+    `)
+  }
   copyFileSync(
     new URL('../../start.cjs', import.meta.url),
     path.join(directory, 'start.cjs'),
@@ -68,6 +75,7 @@ function runLauncher(t, { baseUrl, envFile, origins, requests = [] } = {}) {
     path.join(serveDirectory, 'dist/cli.js'),
     `
       import { pathToFileURL } from 'node:url'
+      import { createRequire } from 'node:module'
       import { createRequestHandler } from ${JSON.stringify(routerUrl)}
       const build = await import(pathToFileURL(process.argv[2]).href)
       const handle = createRequestHandler(build, 'test')
@@ -87,6 +95,10 @@ function runLauncher(t, { baseUrl, envFile, origins, requests = [] } = {}) {
         nodeEnv: build.loadedNodeEnv,
         actionCalls: build.actionCalls,
         responses,
+        ${selfHosted ? `
+          loggedCallback: createRequire(import.meta.url)('morgan').url({ originalUrl: '/socialised?code=fixture&state=fixture' }),
+          loggedOtherRequest: createRequire(import.meta.url)('morgan').url({ originalUrl: '/dashboard?range=week' }),
+        ` : ''}
       }))
     `,
   )
@@ -94,7 +106,9 @@ function runLauncher(t, { baseUrl, envFile, origins, requests = [] } = {}) {
   delete env.BASE_URL
   delete env.NODE_ENV
   delete env.NODE_OPTIONS
+  delete env.__SELFHOSTED
   if (baseUrl !== undefined) env.BASE_URL = baseUrl
+  if (selfHosted) env.__SELFHOSTED = 'true'
   return spawnSync(process.execPath, [path.join(directory, 'start.cjs')], {
     cwd: directory,
     env,
@@ -107,6 +121,12 @@ function output(result) {
   assert.equal(result.status, 0, result.stderr)
   return JSON.parse(result.stdout)
 }
+
+test('omits the MW Identity callback query from Community Edition access logs', (t) => {
+  const result = output(runLauncher(t, { selfHosted: true }))
+  assert.equal(result.loggedCallback, '/socialised')
+  assert.equal(result.loggedOtherRequest, '/dashboard?range=week')
+})
 
 for (const baseUrl of [
   'https://analytics.example.com',

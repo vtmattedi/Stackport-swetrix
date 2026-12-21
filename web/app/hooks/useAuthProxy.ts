@@ -17,6 +17,7 @@ export function useAuthProxy() {
     async (
       provider: SSOProvider,
       redirectUrl?: string,
+      remember = false,
     ): Promise<SSOAuthURLResponse> => {
       const response = await fetch('/api/auth', {
         method: 'POST',
@@ -25,6 +26,7 @@ export function useAuthProxy() {
           action: 'generateSSOAuthURL',
           provider,
           redirectUrl,
+          remember,
         }),
       })
       const result =
@@ -56,33 +58,6 @@ export function useAuthProxy() {
       const result = (await response.json()) as ProxyResponse<SSOHashResponse>
       if (result.error || !result.data) {
         throw new Error(result.error || 'Failed to get JWT by SSO hash')
-      }
-      return result.data
-    },
-    [],
-  )
-
-  const processSSOTokenCommunityEdition = useCallback(
-    async (
-      code: string,
-      hash: string,
-      redirectUrl: string,
-      responseIssuer: string,
-    ): Promise<unknown> => {
-      const response = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'processSSOTokenCommunityEdition',
-          code,
-          hash,
-          redirectUrl,
-          responseIssuer,
-        }),
-      })
-      const result = (await response.json()) as ProxyResponse<unknown>
-      if (result.error) {
-        throw new Error(result.error)
       }
       return result.data
     },
@@ -205,7 +180,6 @@ export function useAuthProxy() {
   return {
     generateSSOAuthURL,
     getJWTBySSOHash,
-    processSSOTokenCommunityEdition,
     linkBySSOHash,
     processSSOToken,
     processGSCToken,

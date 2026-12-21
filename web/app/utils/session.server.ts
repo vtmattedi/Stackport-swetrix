@@ -33,8 +33,11 @@ function getCookieDomain(): string | undefined {
 }
 
 function isSecureCookie(): boolean {
-  // TODO: Eventually we should support this variable for selfhosted Swetrix as well
-  return process.env.NODE_ENV === 'production' && (!process.env.__SELFHOSTED || process.env.BASE_URL?.startsWith('https://'))
+  return (
+    process.env.NODE_ENV === 'production' &&
+    (!process.env.__SELFHOSTED ||
+      process.env.BASE_URL?.startsWith('https://') === true)
+  )
 }
 
 function parseCookies(request: Request): Record<string, string> {
