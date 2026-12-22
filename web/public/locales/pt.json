@@ -780,6 +780,7 @@
       "authSuccess": "Autenticação bem-sucedida",
       "failed": "Falha na autenticação",
       "failedDesc": "Ocorreu um erro ao autenticar por meio de um serviço de terceiros, tente novamente ou entre em contato com o suporte.",
+      "verifyMwEmail": "Confirme seu e-mail na sua conta MW Identity e entre novamente no MW Analytics.",
       "successDesc": "Você foi autenticado por meio de um serviço de terceiros e pode fechar esta página com segurança se ela não tiver fechado automaticamente."
     },
     "linkAccount": {

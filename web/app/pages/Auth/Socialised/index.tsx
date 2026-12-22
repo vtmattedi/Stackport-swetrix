@@ -8,7 +8,13 @@ import { isSelfhosted, SSO_PROVIDERS } from '~/lib/constants'
 import StatusPage from '~/ui/StatusPage'
 import routes from '~/utils/routes'
 
-const Socialised = ({ failed }: { failed: boolean }) => {
+const Socialised = ({
+  failed,
+  emailUnverified,
+}: {
+  failed: boolean
+  emailUnverified: boolean
+}) => {
   const { t } = useTranslation('common')
   const [loading, setLoading] = useState(true)
   const [isError, setIsError] = useState(false)
@@ -75,7 +81,11 @@ const Socialised = ({ failed }: { failed: boolean }) => {
       <StatusPage
         type='error'
         title={t('auth.socialisation.failed')}
-        description={t('auth.socialisation.failedDesc')}
+        description={t(
+          emailUnverified
+            ? 'auth.socialisation.verifyMwEmail'
+            : 'auth.socialisation.failedDesc',
+        )}
         actions={
           failed
             ? [{ label: t('auth.signin.title'), to: routes.signin }]

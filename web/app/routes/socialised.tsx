@@ -56,7 +56,7 @@ export const headers: HeadersFunction = ({ parentHeaders }) => {
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  if (!isSelfhosted) return { failed: false }
+  if (!isSelfhosted) return { failed: false, emailUnverified: false }
 
   const { searchParams } = new URL(request.url)
   // Strip callback parameters before rendering an error page or loading any assets.
@@ -65,14 +65,21 @@ export async function loader({ request }: LoaderFunctionArgs) {
     !searchParams.has('state') &&
     !searchParams.has('error')
   ) {
-    return { failed: true }
+    return {
+      failed: true,
+      emailUnverified: searchParams.get('reason') === 'email-unverified',
+    }
   }
 
   const responseHeaders = new Headers({
     'Cache-Control': 'no-store',
     'Referrer-Policy': 'no-referrer',
   })
-  const failed = () => redirect(routes.socialised, { headers: responseHeaders })
+  const failed = (emailUnverified = false) =>
+    redirect(
+      emailUnverified ? `${routes.socialised}?reason=email-unverified` : routes.socialised,
+      { headers: responseHeaders },
+    )
   const code = searchParams.get('code')
   const state = searchParams.get('state')
   const issuer = searchParams.get('iss')
@@ -103,7 +110,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     issuer,
     transaction.binding,
   )
-  if (callback.status !== 201) return failed()
+  if (callback.status !== 201) return failed(callback.error === 'email_unverified')
 
   const { data: result } = await getJWTBySSOHashServer(
     request,
@@ -133,6 +140,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export default function Index() {
-  const { failed } = useLoaderData<typeof loader>()
-  return <Socialised failed={failed} />
+  const { failed, emailUnverified } = useLoaderData<typeof loader>()
+  return <Socialised failed={failed} emailUnverified={emailUnverified} />
 }

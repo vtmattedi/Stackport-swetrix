@@ -15,11 +15,12 @@ Stackport .env additions/changes:
 - OIDC_DISCOVERY_URL=https://identity.mattediworks.com/.well-known/openid-configuration
 - OIDC_ENABLED=true enables the MW Identity button on sign-in and sign-up.
 - OIDC_ALLOW_PROVISIONING=true (temporarily; false after intended users provision)
+- OIDC_ALLOW_UNVERIFIED_EMAIL=true permits first-time sign-in without a verified email when provisioning is enabled. It defaults to false.
 - OIDC_ONLY_AUTH=false keeps local password sign-in available for existing local accounts. With `true`, password sign-in and registration are disabled. Confirm operator access through MW Identity before enabling that mode.
 - OIDC_CLIENT_ID and OIDC_CLIENT_SECRET: actual confidential credentials.
 - Keep DISABLE_REGISTRATION=true. Stock Swetrix allows first password account even with this setting; restrict access during bootstrap. Keep actual proxy trust CIDR restricted. No mocked SMTP in production.
 
-Provisioning is separate from password signup. A verified email is required for new analytics profiles. A deterministic application-local UUIDv8 based on exact issuer/subject with an application namespace is used for identity mapping. Existing local accounts (UUIDv4) are never linked by email; if a local account already uses the email, use a distinct eligible test account. Explicit linking/migration is not implemented. Password login/reset is disabled for managed accounts. Existing local accounts are preserved. Later email changes do not rebind an identity.
+Provisioning is separate from password signup. New analytics profiles require a verified email by default. With `OIDC_ALLOW_UNVERIFIED_EMAIL=true`, a profile without a verified email receives a non-deliverable address under `mw-identity.invalid`. Turning the setting off requires these users to verify their MW Identity email before signing in again. They keep their existing analytics profile and placeholder address. A deterministic application-local UUIDv8 based on exact issuer/subject with an application namespace is used for identity mapping. Existing local accounts (UUIDv4) are never linked by email; if a local account already uses a verified email, use a distinct eligible test account. Explicit linking/migration is not implemented. Password login/reset is disabled for managed accounts. Existing local accounts are preserved. Later email changes do not rebind an identity.
 
 ## Security and changes
 

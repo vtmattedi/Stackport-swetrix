@@ -213,11 +213,30 @@ test('MW Identity completes Code + PKCE and reuses the local subject account', a
   subject = 'another-mw-subject'
   email = 'existing@example.test'
   await assert.rejects(complete(await start()), /different local account/)
-  email = 'new@example.test'
   verified = false
   await assert.rejects(complete(await start()), /verified email/)
+  config.set('OIDC_ALLOW_UNVERIFIED_EMAIL', 'true')
+  const unverifiedState = await start()
+  await complete(unverifiedState)
+  const unverified = (await service.authenticateOidc(unverifiedState, browser)).user
+  assert.equal(unverified.email, `${unverified.id}@mw-identity.invalid`)
+  assert.equal(users.get('local').email, 'Existing@Example.test')
+
+  const unverifiedReturn = await start()
+  await complete(unverifiedReturn)
+  assert.equal((await service.authenticateOidc(unverifiedReturn, browser)).user.id, unverified.id)
+
+  config.set('OIDC_ALLOW_UNVERIFIED_EMAIL', 'false')
+  await assert.rejects(complete(await start()), /verified email/)
   verified = true
+  email = 'verified-later@example.test'
+  const verifiedReturn = await start()
+  await complete(verifiedReturn)
+  assert.equal((await service.authenticateOidc(verifiedReturn, browser)).user.id, unverified.id)
+
+  subject = 'different-mw-subject'
+  email = 'new@example.test'
   signedNonce = 'different-transaction'
   await assert.rejects(complete(await start()), /Invalid MW ID token claims/)
-  assert.equal(users.size, 2)
+  assert.equal(users.size, 3)
 })

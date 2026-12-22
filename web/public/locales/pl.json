@@ -780,6 +780,7 @@
       "authSuccess": "Uwierzytelnianie zakończone sukcesem",
       "failed": "Błąd uwierzytelniania",
       "failedDesc": "Wystąpił błąd podczas uwierzytelniania za pośrednictwem usługi zewnętrznej, spróbuj ponownie lub skontaktuj się z pomocą techniczną.",
+      "verifyMwEmail": "Zweryfikuj adres e-mail na koncie MW Identity, a następnie zaloguj się ponownie do MW Analytics.",
       "successDesc": "Jesteś teraz uwierzytelniony za pośrednictwem usługi zewnętrznej i możesz bezpiecznie zamknąć tę stronę, jeśli nie zamknęła się automatycznie."
     },
     "linkAccount": {

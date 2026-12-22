@@ -102,6 +102,28 @@ function supports(values: unknown, value: string): boolean {
   return Array.isArray(values) && values.includes(value)
 }
 
+const oidcCallbackErrors = {
+  invalid_browser_binding: 'Invalid OIDC callback issuer, binding or redirect URI',
+  expired_transaction: 'OIDC transaction expired or consumed',
+  invalid_transaction: 'Invalid or reused OIDC transaction',
+  invalid_token_response: 'Invalid OIDC token response',
+  invalid_token_identity: 'Invalid MW ID token claims',
+  invalid_token_nonce: 'Invalid MW ID token claims',
+  invalid_token_audience: 'Invalid MW ID token claims',
+  invalid_token_times: 'Invalid MW ID token claims',
+  invalid_access_token_hash: 'Invalid MW ID token claims',
+  invalid_userinfo_subject: 'UserInfo subject mismatch',
+  provisioning_disabled: 'OIDC account provisioning is disabled',
+  email_unverified: 'A verified email is required for a new analytics profile',
+  invalid_profile_email: 'Invalid profile email',
+} as const
+
+export class OidcCallbackException extends BadRequestException {
+  constructor(readonly code: keyof typeof oidcCallbackErrors) {
+    super(oidcCallbackErrors[code])
+  }
+}
+
 @Injectable()
 export class AuthService {
   private oidcJwks?: ReturnType<typeof createRemoteJWKSet>
@@ -185,19 +207,27 @@ export class AuthService {
     info: OidcUserInfo,
   ) {
     const id = subjectId(issuer, sub)
+    const placeholder = `${id}@mw-identity.invalid`
     const existing = await this.userService.findOne({ id })
+    if (!existing?.id && this.configService.get('OIDC_ALLOW_PROVISIONING') !== 'true') {
+      throw new OidcCallbackException('provisioning_disabled')
+    }
+    const verifiedEmail =
+      info.email_verified === true && typeof info.email === 'string'
+        ? info.email.trim().toLowerCase()
+        : null
+    if (
+      (!existing?.id || existing.email === placeholder) &&
+      verifiedEmail === null &&
+      this.configService.get('OIDC_ALLOW_UNVERIFIED_EMAIL') !== 'true'
+    ) {
+      throw new OidcCallbackException('email_unverified')
+    }
     if (existing?.id) return existing
-    if (this.configService.get('OIDC_ALLOW_PROVISIONING') !== 'true') {
-      throw new BadRequestException('OIDC account provisioning is disabled')
-    }
-    if (typeof info.email !== 'string' || info.email_verified !== true) {
-      throw new BadRequestException(
-        'A verified email is required for a new analytics profile',
-      )
-    }
-    const email = info.email.trim().toLowerCase()
+    // Email is also used to look up project invitees. An unverified claim cannot own that address.
+    const email = verifiedEmail ?? placeholder
     if (email.length > 254 || !isEmail(email)) {
-      throw new BadRequestException('Invalid profile email')
+      throw new OidcCallbackException('invalid_profile_email')
     }
     const lock = 'mw-oidc:provisioning-lock'
     const lease = randomUUID()
@@ -565,7 +595,7 @@ export class AuthService {
       typeof tokenData.token_type !== 'string' ||
       tokenData.token_type.toLowerCase() !== 'bearer'
     ) {
-      throw new BadRequestException('Invalid OIDC token response')
+      throw new OidcCallbackException('invalid_token_response')
     }
     if (!this.oidcJwks || this.oidcJwksUrl !== discovery.jwks_uri) {
       this.oidcJwks = createRemoteJWKSet(new URL(discovery.jwks_uri), {
@@ -591,23 +621,32 @@ export class AuthService {
       .digest()
       .subarray(0, 16)
       .toString('base64url')
+    if (!protectedHeader.kid || typeof payload.sub !== 'string' || !payload.sub) {
+      throw new OidcCallbackException('invalid_token_identity')
+    }
+    if (payload.nonce !== nonce) {
+      throw new OidcCallbackException('invalid_token_nonce')
+    }
     if (
-      !protectedHeader.kid ||
-      typeof payload.sub !== 'string' ||
-      !payload.sub ||
-      payload.nonce !== nonce ||
       audiences.length !== 1 ||
       audiences[0] !== config.clientID ||
-      (payload.azp !== undefined && payload.azp !== config.clientID) ||
+      (payload.azp !== undefined && payload.azp !== config.clientID)
+    ) {
+      throw new OidcCallbackException('invalid_token_audience')
+    }
+    if (
       typeof payload.iat !== 'number' ||
       typeof payload.exp !== 'number' ||
       payload.iat > now + 5 ||
       payload.iat < now - 305 ||
       payload.exp <= payload.iat ||
-      payload.exp - payload.iat > 300 ||
-      payload.at_hash !== accessHash
-    )
-      throw new BadRequestException('Invalid MW ID token claims')
+      payload.exp - payload.iat > 300
+    ) {
+      throw new OidcCallbackException('invalid_token_times')
+    }
+    if (payload.at_hash !== accessHash) {
+      throw new OidcCallbackException('invalid_access_token_hash')
+    }
     return { ...payload, sub: payload.sub }
   }
 
@@ -625,12 +664,10 @@ export class AuthService {
       responseIssuer !== config.issuer ||
       redirectUrl !== config.redirectUrl
     )
-      throw new BadRequestException(
-        'Invalid OIDC callback issuer, binding or redirect URI',
-      )
+      throw new OidcCallbackException('invalid_browser_binding')
     const raw = await redis.get(key)
     if (!raw)
-      throw new BadRequestException('OIDC transaction expired or consumed')
+      throw new OidcCallbackException('expired_transaction')
     const session = JSON.parse(raw)
     if (
       session.binding !== bindingHash(browserBinding) ||
@@ -640,7 +677,7 @@ export class AuthService {
       !session.codeVerifier ||
       !(await compareDelete(key, raw))
     )
-      throw new BadRequestException('Invalid or reused OIDC transaction')
+      throw new OidcCallbackException('invalid_transaction')
     const discovery = await this.getOidcDiscovery()
     const tokenParams = new URLSearchParams({
       grant_type: 'authorization_code',
@@ -676,7 +713,7 @@ export class AuthService {
       },
     )
     if (info?.sub !== idToken.sub)
-      throw new BadRequestException('UserInfo subject mismatch')
+      throw new OidcCallbackException('invalid_userinfo_subject')
     const user = await this.getOrCreateOidcUser(
       config.issuer,
       idToken.sub,

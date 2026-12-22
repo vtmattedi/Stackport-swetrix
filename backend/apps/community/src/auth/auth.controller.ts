@@ -29,7 +29,7 @@ import { randomUUID } from 'crypto'
 import { Response } from 'express'
 
 import { checkRateLimit, getIPFromHeaders } from '../common/utils'
-import { AuthService } from './auth.service'
+import { AuthService, OidcCallbackException } from './auth.service'
 import { Public, CurrentUserId, CurrentUser, Auth } from './decorators'
 import {
   LoginResponseDto,
@@ -443,10 +443,14 @@ export class AuthController {
       await this.authService.processOidcToken(code, hash, redirectUrl, body.responseIssuer, body.browserBinding)
       return res.status(HttpStatus.CREATED).end()
     } catch (reason) {
-      console.error('[MW OIDC] Callback rejected: ' + (reason instanceof Error ? reason.name : 'unknown'))
+      const code = reason instanceof OidcCallbackException ? reason.code : null
+      console.error(
+        '[MW OIDC] Callback rejected: ' +
+          (code ?? (reason instanceof Error ? reason.name : 'unknown')),
+      )
       return res
         .status(HttpStatus.BAD_REQUEST)
-        .json({ error: 'Authentication failed' })
+        .json({ error: code === 'email_unverified' ? code : 'Authentication failed' })
     }
   }
 

@@ -780,6 +780,7 @@
       "authSuccess": "Authentication successful",
       "failed": "Authentication failed",
       "failedDesc": "An error has occurred while authenticating through a third party service, please try again or contact support.",
+      "verifyMwEmail": "Verify your email in your MW Identity account, then sign in to MW Analytics again.",
       "successDesc": "You are now authenticated through a 3rd party service and can safely close this page if it didn't close automatically."
     },
     "linkAccount": {
