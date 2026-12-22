@@ -12,6 +12,15 @@ interface ProxyResponse<T> {
   error: string | null
 }
 
+export class SSOAuthorizationError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
 export function useAuthProxy() {
   const generateSSOAuthURL = useCallback(
     async (
@@ -31,8 +40,11 @@ export function useAuthProxy() {
       })
       const result =
         (await response.json()) as ProxyResponse<SSOAuthURLResponse>
-      if (result.error || !result.data) {
-        throw new Error(result.error || 'Failed to generate SSO URL')
+      if (!response.ok || result.error || !result.data) {
+        throw new SSOAuthorizationError(
+          response.status,
+          result.error || 'Failed to generate SSO URL',
+        )
       }
       return result.data
     },

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import AuthLastUsedBadge from '~/components/AuthLastUsedBadge'
-import { useAuthProxy } from '~/hooks/useAuthProxy'
+import { SSOAuthorizationError, useAuthProxy } from '~/hooks/useAuthProxy'
 import Button from '~/ui/Button'
 import MattediWorksMark from '~/ui/icons/MattediWorksMark'
 
@@ -38,8 +38,14 @@ const OIDCAuth = ({
         throw new Error('Invalid MW Identity authorization URL')
       }
       window.location.assign(url.href)
-    } catch {
-      toast.error(t('apiNotifications.socialisationAuthGenericError'))
+    } catch (error) {
+      toast.error(
+        t(
+          error instanceof SSOAuthorizationError && error.status === 429
+            ? 'apiNotifications.rateLimitHit'
+            : 'apiNotifications.socialisationAuthGenericError',
+        ),
+      )
       setLoading(false)
     }
   }

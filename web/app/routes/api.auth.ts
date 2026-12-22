@@ -114,7 +114,10 @@ export async function action({ request }: ActionFunctionArgs) {
                 : result.error
               : null,
           },
-          { headers },
+          {
+            headers,
+            status: isOidc && result.status >= 400 ? result.status : undefined,
+          },
         )
       }
 
