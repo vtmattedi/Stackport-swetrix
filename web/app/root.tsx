@@ -422,6 +422,7 @@ export async function loader({
     BASE_URL: process.env.BASE_URL,
     SELFHOSTED: process.env.__SELFHOSTED,
     OIDC_ENABLED: process.env.OIDC_ENABLED,
+    OIDC_ONLY_AUTH: process.env.OIDC_ONLY_AUTH,
     DISABLE_MARKETING_PAGES: process.env.DISABLE_MARKETING_PAGES,
     STAGING: process.env.STAGING,
     PADDLE_CLIENT_SIDE_TOKEN: process.env.PADDLE_CLIENT_SIDE_TOKEN,

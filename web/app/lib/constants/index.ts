@@ -352,6 +352,11 @@ export const isSelfhosted = Boolean(
 export const isMwIdentityEnabled = isSelfhosted &&
   (isBrowser ? window.REMIX_ENV?.OIDC_ENABLED : process.env.OIDC_ENABLED) === 'true'
 
+export const isMwIdentityOnly =
+  isSelfhosted &&
+  (isBrowser ? window.REMIX_ENV?.OIDC_ONLY_AUTH : process.env.OIDC_ONLY_AUTH) ===
+    'true'
+
 export const isDisableMarketingPages =
   (isBrowser
     ? window.REMIX_ENV?.DISABLE_MARKETING_PAGES

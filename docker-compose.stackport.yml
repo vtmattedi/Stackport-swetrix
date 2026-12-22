@@ -30,6 +30,7 @@ services:
     environment:
       BASE_URL: ${BASE_URL:-https://analytics.mattediworks.com}
       OIDC_ENABLED: "${OIDC_ENABLED:-false}"
+      OIDC_ONLY_AUTH: "${OIDC_ONLY_AUTH:-false}"
     depends_on:
       swetrix-api:
         condition: service_healthy

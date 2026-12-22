@@ -10,8 +10,11 @@ import type { SitemapFunction } from 'remix-sitemap'
 
 import { getAuthenticatedUser, registerUser } from '~/api/api.server'
 import {
+  getLangFromPath,
   getOgImageUrl,
+  isMwIdentityOnly,
   isSelfhosted,
+  localisePath,
   localisedLanguages,
 } from '~/lib/constants'
 import Signup from '~/pages/Auth/Signup'
@@ -67,6 +70,9 @@ const selfPath = (url: URL) => {
   return `${prefix}${routes.signup}${query ? `?${query}` : ''}`
 }
 
+const signinPath = (url: URL) =>
+  localisePath(routes.signin, getLangFromPath(url.pathname) ?? '')
+
 export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url)
   // Landing-hero handoff: the domain typed in the hero arrives as `?site=`.
@@ -88,6 +94,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
     return redirect('/dashboard', headers)
   }
 
+  if (isMwIdentityOnly) return redirect(signinPath(url), headers)
+
   if (url.searchParams.has('site')) {
     return redirect(selfPath(url), headers)
   }
@@ -106,6 +114,8 @@ export interface SignupActionData {
 }
 
 export async function action({ request }: ActionFunctionArgs) {
+  if (isMwIdentityOnly) return redirect(signinPath(new URL(request.url)), 303)
+
   const formData = await request.formData()
 
   const email = formData.get('email')?.toString() || ''
