@@ -33,6 +33,7 @@ import { UserService } from '../user/user.service'
 import { User } from '../common/types'
 import { MailerService } from '../mailer/mailer.service'
 import { LetterTemplate } from '../mailer/letter'
+import { subjectId } from '../common/oidc-subject'
 
 const REDIS_OIDC_SESSION_TIMEOUT = 60 * 5 // 5 minutes
 const getOIDCRedisKey = (uuid: string) => `${REDIS_OIDC_SESSION_KEY}:${uuid}`
@@ -43,23 +44,6 @@ const managedUser = (id: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
     id,
   )
-const subjectId = (issuer: string, sub: string) => {
-  const bytes = createHash('sha256')
-    .update('mw-analytics:subject:v1\0')
-    .update(JSON.stringify([issuer, sub]))
-    .digest()
-    .subarray(0, 16)
-  bytes[6] = (bytes[6] & 15) | 128
-  bytes[8] = (bytes[8] & 63) | 128
-  const s = bytes.toString('hex')
-  return [
-    s.slice(0, 8),
-    s.slice(8, 12),
-    s.slice(12, 16),
-    s.slice(16, 20),
-    s.slice(20),
-  ].join('-')
-}
 const validBinding = (s: string) =>
   typeof s === 'string' && /^[A-Za-z0-9_-]{43}$/.test(s)
 const compareDelete = async (key: string, value: string) =>

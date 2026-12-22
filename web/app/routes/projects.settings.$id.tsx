@@ -105,6 +105,7 @@ export interface ProjectSettingsActionData {
   cloudflareSetupUrl?: string
   shareId?: string
   role?: string
+  users?: { id: string; email: string }[]
   revenueCurrencyRequestId?: string
   warehouseConnection?: DataWarehouseConnection | null
 }
@@ -568,13 +569,33 @@ export async function action({ request, params }: ActionFunctionArgs) {
       )
     }
 
+    case 'search-users': {
+      const q = formData.get('q')?.toString() || ''
+      const result = await serverFetch<{ id: string; email: string }[]>(
+        request,
+        `user/search?q=${encodeURIComponent(q)}`,
+      )
+
+      if (result.error) {
+        return data<ProjectSettingsActionData>(
+          { intent, error: result.error as string },
+          { status: 400 },
+        )
+      }
+
+      return data<ProjectSettingsActionData>(
+        { intent, success: true, users: result.data || [] },
+        { headers: createHeadersWithCookies(result.cookies) },
+      )
+    }
+
     case 'share-project': {
-      const email = formData.get('email')?.toString()
+      const userId = formData.get('userId')?.toString()
       const role = formData.get('role')?.toString()
 
-      if (!email) {
+      if (!userId) {
         return data<ProjectSettingsActionData>(
-          { intent, fieldErrors: { email: 'Email is required' } },
+          { intent, fieldErrors: { email: 'Select a user' } },
           { status: 400 },
         )
       }
@@ -584,7 +605,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
         `project/${id}/share`,
         {
           method: 'POST',
-          body: { email, role },
+          body: { userId, role },
         },
       )
 

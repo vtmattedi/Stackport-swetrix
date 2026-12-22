@@ -39,6 +39,8 @@ import { localiseTo } from '~/utils/i18nHref'
 import routes from '~/utils/routes'
 import { MIN_PASSWORD_CHARS } from '~/utils/validator'
 
+import MwSignin from './MwSignin'
+
 const HASH_CHECK_FREQUENCY = 1000
 
 interface LinkingData {
@@ -340,6 +342,15 @@ const Signin = () => {
     return provider
   }
 
+  if (isMwIdentityOnly && isMwIdentityEnabled && !isTwoFARequired) {
+    return (
+      <MwSignin
+        remember={!dontRemember}
+        onRememberChange={(remember) => setDontRemember(!remember)}
+      />
+    )
+  }
+
   const sessionPreference = (
     <Checkbox
       checked={dontRemember}
@@ -566,10 +577,6 @@ const Signin = () => {
                   ) : null}
                 </>
               )}
-
-              {isMwIdentityOnly && isMwIdentityEnabled ? (
-                <div className='mt-4'>{sessionPreference}</div>
-              ) : null}
 
               {!isMwIdentityOnly && (
                 <Form

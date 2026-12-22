@@ -7,9 +7,10 @@ import { Text } from '~/ui/Text'
 interface NoProjectsProps {
   onClick: () => void
   search: string
+  canCreate: boolean
 }
 
-export const NoProjects = ({ onClick, search }: NoProjectsProps) => {
+export const NoProjects = ({ onClick, search, canCreate }: NoProjectsProps) => {
   const { t } = useTranslation('common')
 
   if (search) {
@@ -38,14 +39,18 @@ export const NoProjects = ({ onClick, search }: NoProjectsProps) => {
         colour='secondary'
         className='mx-auto mt-2 max-w-md'
       >
-        {t('dashboard.createProject')}
+        {canCreate
+          ? t('dashboard.createProject')
+          : t('dashboard.noProjectsAskAdmin')}
       </Text>
-      <div className='mt-6'>
-        <Button size='lg' onClick={onClick}>
-          <FolderPlusIcon className='mr-2 size-5' />
-          {t('dashboard.newProject')}
-        </Button>
-      </div>
+      {canCreate ? (
+        <div className='mt-6'>
+          <Button size='lg' onClick={onClick}>
+            <FolderPlusIcon className='mr-2 size-5' />
+            {t('dashboard.newProject')}
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }

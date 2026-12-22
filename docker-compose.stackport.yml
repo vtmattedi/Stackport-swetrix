@@ -59,6 +59,8 @@ services:
       SMTP_MOCK: "${SMTP_MOCK:-false}"
       OIDC_ISSUER: ${OIDC_ISSUER:-https://identity.mattediworks.com}
       OIDC_ALLOW_PROVISIONING: "${OIDC_ALLOW_PROVISIONING:-false}"
+      ADMIN_USER_IDS: "${ADMIN_USER_IDS:-}"
+      ADMIN_OIDC_SUBJECTS: "${ADMIN_OIDC_SUBJECTS:-}"
       OIDC_ALLOW_UNVERIFIED_EMAIL: "${OIDC_ALLOW_UNVERIFIED_EMAIL:-false}"
       OIDC_ENABLED: "${OIDC_ENABLED:-false}"
       OIDC_ONLY_AUTH: "${OIDC_ONLY_AUTH:-false}"

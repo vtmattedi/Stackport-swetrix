@@ -8,7 +8,7 @@ import { Toaster } from 'sonner'
 
 import Footer from '~/components/Footer'
 import Header from '~/components/Header'
-import { stripLangFromPath } from '~/lib/constants'
+import { isMwIdentityEnabled, isMwIdentityOnly, stripLangFromPath } from '~/lib/constants'
 import { trackSessionReplay } from '~/utils/analytics'
 import routesPath from '~/utils/routes'
 
@@ -22,6 +22,20 @@ const App = () => {
   useEffect(() => {
     trackSessionReplay()
   }, [])
+
+  const toaster = (
+    <Toaster theme={theme} toastOptions={{ duration: 5000 }} />
+  )
+
+  if (isMwIdentityEnabled && isMwIdentityOnly && pathname === routesPath.signin) {
+    return (
+      <div className='flex min-h-svh flex-col bg-[#f8f7f5] dark:bg-slate-950'>
+        <Outlet />
+        {toaster}
+        <Footer compactMwLogin />
+      </div>
+    )
+  }
 
   const isOnboardingPage = pathname === routesPath.onboarding
   const isProjectViewPage =
@@ -50,12 +64,7 @@ const App = () => {
         <Header />
       ) : null}
       <Outlet />
-      <Toaster
-        theme={theme}
-        toastOptions={{
-          duration: 5000,
-        }}
-      />
+      {toaster}
       {!isProjectViewPage &&
       !isOnboardingPage &&
       pathname !== routesPath.demo ? (

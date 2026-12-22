@@ -80,6 +80,7 @@ enum OnboardingStep {
 
 export interface User {
   id: string
+  isAdmin?: boolean
   planCode: PlanCode
   planType: PlanType | null
   effectivePlanType: PlanType | null

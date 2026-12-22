@@ -516,10 +516,12 @@ const Dashboard = () => {
                     </Button>
                   ) : null}
                 </div>
-                <Button size='lg' onClick={onNewProject}>
-                  <FolderPlusIcon className='mr-1 h-5 w-5' />
-                  {t('dashboard.newProject')}
-                </Button>
+                {user?.isAdmin ? (
+                  <Button size='lg' onClick={onNewProject}>
+                    <FolderPlusIcon className='mr-1 h-5 w-5' />
+                    {t('dashboard.newProject')}
+                  </Button>
+                ) : null}
               </div>
             </div>
             {isSearchActive ? (
@@ -540,7 +542,11 @@ const Dashboard = () => {
             ) : null}
             {isLoading && !_isEmpty(projects) ? <LoadingBar /> : null}
             {_isEmpty(projects) ? (
-              <NoProjects search={debouncedSearch} onClick={onNewProject} />
+              <NoProjects
+                search={debouncedSearch}
+                onClick={onNewProject}
+                canCreate={Boolean(user?.isAdmin)}
+              />
             ) : (
               <div
                 className={cx(
@@ -575,7 +581,7 @@ const Dashboard = () => {
                       />
                     </motion.div>
                   ))}
-                  {_size(projects) % 12 !== 0 ? (
+                  {user?.isAdmin && _size(projects) % 12 !== 0 ? (
                     <motion.div
                       key='add-project'
                       layout

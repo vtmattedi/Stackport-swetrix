@@ -1,3 +1,4 @@
+import { isAdminUser } from '../common/admin'
 import { Req } from '@nestjs/common'
 import { ApiKeyAccess } from '../api-key/api-key-access.decorator'
 import {
@@ -18,6 +19,7 @@ import {
   HttpStatus,
   ParseIntPipe,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common'
 import { randomUUID } from 'crypto'
 import {
@@ -112,7 +114,6 @@ import { CreateProjectViewDto } from './dto/create-project-view.dto'
 import { UpdateProjectViewDto } from './dto/update-project-view.dto'
 import { UserService } from '../user/user.service'
 import { MailerService } from '../mailer/mailer.service'
-import { LetterTemplate } from '../mailer/letter'
 
 @ApiTags('Project')
 @Controller(['project', 'v1/project'])
@@ -411,6 +412,12 @@ export class ProjectController {
       throw new ConflictException('You cannot transfer project to yourself.')
     }
 
+    if (!isAdminUser(newAdmin.id)) {
+      throw new ForbiddenException(
+        'Projects can only be transferred to administrators.',
+      )
+    }
+
     await this.projectService.confirmTransferProject(
       body.projectId,
       newAdmin.id,
@@ -424,7 +431,7 @@ export class ProjectController {
   @Auth()
   async share(
     @Param('pid') pid: string,
-    @Body() body: { email: string; role: 'admin' | 'viewer' },
+    @Body() body: { email?: string; userId?: string; role: 'admin' | 'viewer' },
     @CurrentUserId() userId: string,
   ) {
     this.logger.log({ userId, pid, body }, 'POST /project/:pid/share')
@@ -435,11 +442,17 @@ export class ProjectController {
       )
     }
 
-    if (!body?.email || !['admin', 'viewer'].includes(body.role)) {
+    if (!isAdminUser(userId)) {
+      throw new ForbiddenException('Only administrators can share projects')
+    }
+
+    if (
+      (!body?.userId && !body?.email) ||
+      !['admin', 'viewer'].includes(body.role)
+    ) {
       throw new BadRequestException('The provided share is incorrect')
     }
 
-    const inviter = await this.userService.findOne({ id: userId })
     const project = await this.projectService.getFullProject(pid)
 
     if (_isEmpty(project)) {
@@ -448,16 +461,16 @@ export class ProjectController {
 
     this.projectService.allowedToManage(project, userId)
 
-    if (inviter.email === body.email) {
-      throw new BadRequestException('You cannot share with yourself')
+    const invitee = body.userId
+      ? await this.userService.findOne({ id: body.userId })
+      : await this.userService.findOne({ email: body.email })
+
+    if (!invitee?.id) {
+      throw new BadRequestException('The selected user is not registered')
     }
 
-    const invitee = await this.userService.findOne({ email: body.email })
-
-    if (!invitee) {
-      throw new BadRequestException(
-        `User with email ${body.email} is not registered on Swetrix`,
-      )
+    if (invitee.id === userId) {
+      throw new BadRequestException('You cannot share with yourself')
     }
 
     const existing = await findProjectShareByUserAndProjectClickhouse(
@@ -473,22 +486,14 @@ export class ProjectController {
 
     const id = randomUUID()
 
-    await this.mailerService.sendEmail(
-      invitee.email,
-      LetterTemplate.ProjectInvitation,
-      {
-        email: inviter.email,
-        name: project.name,
-        role: body.role,
-      },
-    )
-
+    // Only an administrator can share, so the share is confirmed immediately:
+    // MW accounts may have no deliverable email to accept an invitation from.
     await createProjectShareClickhouse({
       id,
       userId: invitee.id,
       projectId: pid,
       role: body.role,
-      confirmed: 0,
+      confirmed: 1,
     })
     await deleteProjectRedis(pid)
 
@@ -542,6 +547,10 @@ export class ProjectController {
     @CurrentUserId() userId: string,
   ): Promise<Project> {
     this.logger.log({ projectDTO, userId }, 'POST /project')
+
+    if (!isAdminUser(userId)) {
+      throw new ForbiddenException('Only administrators can create projects')
+    }
 
     const projects = await getProjectsClickhouse(userId)
 

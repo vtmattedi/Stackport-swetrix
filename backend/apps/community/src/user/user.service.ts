@@ -68,6 +68,19 @@ export class UserService {
     return data.length > 0
   }
 
+  async search(query: string, limit = 10) {
+    const { data } = await clickhouse
+      .query({
+        query: `SELECT id, email FROM user
+          WHERE positionCaseInsensitiveUTF8(email, {query:String}) > 0
+          ORDER BY email LIMIT {limit:UInt8}`,
+        query_params: { query, limit },
+      })
+      .then((resultSet) => resultSet.json<{ id: string; email: string }>())
+
+    return data
+  }
+
   async update(userId: string, update: Partial<ClickhouseInputUser>) {
     const allowedKeys: Array<keyof ClickhouseInputUser> = [
       'email',

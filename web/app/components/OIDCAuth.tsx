@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 
 import AuthLastUsedBadge from '~/components/AuthLastUsedBadge'
 import { SSOAuthorizationError, useAuthProxy } from '~/hooks/useAuthProxy'
-import Button from '~/ui/Button'
+import Button, { type ButtonProps } from '~/ui/Button'
 import MattediWorksMark from '~/ui/icons/MattediWorksMark'
 
 interface OIDCAuthProps {
@@ -13,6 +13,7 @@ interface OIDCAuthProps {
   className?: string
   disabled?: boolean
   lastUsed?: boolean
+  variant?: ButtonProps['variant']
 }
 
 const OIDCAuth = ({
@@ -20,6 +21,7 @@ const OIDCAuth = ({
   className,
   disabled,
   lastUsed,
+  variant = 'secondary',
 }: OIDCAuthProps) => {
   const { t } = useTranslation()
   const { generateSSOAuthURL } = useAuthProxy()
@@ -52,7 +54,7 @@ const OIDCAuth = ({
 
   return (
     <Button
-      variant='secondary'
+      variant={variant}
       className={cx(className, 'relative flex items-center justify-center')}
       onClick={signIn}
       disabled={disabled || loading}

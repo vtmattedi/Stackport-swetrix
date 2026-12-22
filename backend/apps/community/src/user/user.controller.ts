@@ -10,6 +10,8 @@ import {
   Delete,
   Param,
   HttpCode,
+  Query,
+  ForbiddenException,
 } from '@nestjs/common'
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger'
 import _isEmpty from 'lodash/isEmpty'
@@ -20,6 +22,7 @@ import _map from 'lodash/map'
 import _join from 'lodash/join'
 import { randomUUID } from 'crypto'
 
+import { isAdminUser } from '../common/admin'
 import { OnboardingStep } from './entities/user.entity'
 import { UpdateUserProfileDTO } from './dto/update-user.dto'
 import { SetShowLiveVisitorsDTO } from './dto/set-show-live-visitors.dto'
@@ -83,13 +86,35 @@ export class UserController {
       uiHidden: false,
     }))
 
+    const isAdmin = isAdminUser(uid)
+
     return {
       user: {
         ...this.userService.omitSensitiveData(user),
+        isAdmin,
+        // Only administrators create projects, so onboarding (whose steps
+        // create a project) is skipped for everyone else.
+        hasCompletedOnboarding: isAdmin ? user.hasCompletedOnboarding : true,
         sharedProjects,
         organisationMemberships: [],
       },
     }
+  }
+
+  @ApiBearerAuth()
+  @Get('/search')
+  async search(@CurrentUserId() uid: string, @Query('q') q?: string) {
+    if (!isAdminUser(uid)) {
+      throw new ForbiddenException('Only administrators can search users')
+    }
+
+    const query = (q || '').trim()
+    if (query.length < 2 || query.length > 100) return []
+
+    const users = await this.userService.search(query)
+    return users
+      .filter((user) => user.id !== uid)
+      .map(({ id, email }) => ({ id, email }))
   }
 
   private formatProjectFromRow(row: any) {

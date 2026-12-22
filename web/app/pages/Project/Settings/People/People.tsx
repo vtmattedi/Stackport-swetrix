@@ -34,7 +34,6 @@ import Modal from '~/ui/Modal'
 import { RadioCardGroup } from '~/ui/RadioCardGroup'
 import { Text } from '~/ui/Text'
 import { cn } from '~/utils/generic'
-import { isValidEmail } from '~/utils/validator'
 
 const NoPeople = ({ onInvite }: { onInvite: () => void }) => {
   const { t } = useTranslation('common')
@@ -241,12 +240,16 @@ const People = ({ project }: PeopleProps) => {
     i18n: { language },
   } = useTranslation('common')
   const [form, setForm] = useState<{
+    userId: string
     email: string
     role: Role
   }>({
+    userId: '',
     email: '',
     role: 'viewer',
   })
+  const searchFetcher = useFetcher<ProjectSettingsActionData>()
+  const [userQuery, setUserQuery] = useState('')
   const [beenSubmitted, setBeenSubmitted] = useState(false)
   const [errors, setErrors] = useState<{
     email?: string
@@ -283,7 +286,10 @@ const People = ({ project }: PeopleProps) => {
           setErrors({})
           setValidated(false)
         }, 0)
-        setTimeout(() => setForm({ email: '', role: 'viewer' }), 300)
+        setTimeout(() => {
+          setForm({ userId: '', email: '', role: 'viewer' })
+          setUserQuery('')
+        }, 300)
       } else if (fetcher.data.error) {
         toast.error(fetcher.data.error)
       }
@@ -318,8 +324,8 @@ const People = ({ project }: PeopleProps) => {
       role?: string
     } = {}
 
-    if (!isValidEmail(form.email)) {
-      allErrors.email = t('auth.common.badEmailError')
+    if (!form.userId) {
+      allErrors.email = t('project.settings.selectUser')
     }
 
     if (_isEmpty(form.role)) {
@@ -331,6 +337,18 @@ const People = ({ project }: PeopleProps) => {
     setErrors(allErrors)
     setValidated(valid)
   }
+
+  useEffect(() => {
+    const query = userQuery.trim()
+    if (query.length < 2 || query === form.email) return
+    const timer = setTimeout(() => {
+      searchFetcher.submit(
+        { intent: 'search-users', q: query },
+        { method: 'POST', action: `/projects/settings/${id}` },
+      )
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [userQuery]) // eslint-disable-line
 
   useEffect(() => {
     if (showModal) {
@@ -349,7 +367,7 @@ const People = ({ project }: PeopleProps) => {
 
   const onSubmit = () => {
     fetcher.submit(
-      { intent: 'share-project', email: form.email, role: form.role },
+      { intent: 'share-project', userId: form.userId, role: form.role },
       { method: 'POST', action: `/projects/settings/${id}` },
     )
   }
@@ -370,7 +388,10 @@ const People = ({ project }: PeopleProps) => {
     setShowModal(false)
     setBeenSubmitted(false)
     // a timeout is needed to prevent the flicker of data fields in the modal when closing
-    setTimeout(() => setForm({ email: '', role: 'viewer' }), 300)
+    setTimeout(() => {
+          setForm({ userId: '', email: '', role: 'viewer' })
+          setUserQuery('')
+        }, 300)
     setErrors({})
   }
 
@@ -508,15 +529,40 @@ const People = ({ project }: PeopleProps) => {
               })}
             </Text>
             <Input
-              name='email'
-              type='email'
-              label={t('auth.common.email')}
-              value={form.email}
-              placeholder='you@example.com'
+              name='userSearch'
+              type='text'
+              label={t('project.settings.searchUsers')}
+              value={userQuery}
+              placeholder={t('project.settings.searchUsersPlaceholder')}
               className='mt-4'
-              onChange={handleInput}
+              onChange={({ target }: React.ChangeEvent<HTMLInputElement>) => {
+                setUserQuery(target.value)
+                setForm((prev) => ({ ...prev, userId: '', email: '' }))
+              }}
               error={beenSubmitted ? errors.email : null}
             />
+            {!form.userId && searchFetcher.data?.users?.length ? (
+              <ul className='mt-1 max-h-48 overflow-y-auto rounded-md border border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-950'>
+                {_map(searchFetcher.data.users, (found) => (
+                  <li key={found.id}>
+                    <button
+                      type='button'
+                      className='w-full px-3 py-2 text-left text-sm text-gray-900 hover:bg-gray-50 dark:text-gray-50 dark:hover:bg-slate-900'
+                      onClick={() => {
+                        setForm((prev) => ({
+                          ...prev,
+                          userId: found.id,
+                          email: found.email,
+                        }))
+                        setUserQuery(found.email)
+                      }}
+                    >
+                      {found.email}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <RadioCardGroup<'admin' | 'viewer'>
               name='role'
               label={t('project.settings.role')}

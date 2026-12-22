@@ -14,7 +14,8 @@ Stackport .env additions/changes:
 - OIDC_ISSUER=https://identity.mattediworks.com
 - OIDC_DISCOVERY_URL=https://identity.mattediworks.com/.well-known/openid-configuration
 - OIDC_ENABLED=true enables the MW Identity button on sign-in and sign-up.
-- OIDC_ALLOW_PROVISIONING=true (temporarily; false after intended users provision)
+- OIDC_ALLOW_PROVISIONING=true lets any account eligible in the MW Identity application sign in and get an analytics profile. Eligibility is controlled in MW Identity.
+- ADMIN_USER_IDS and/or ADMIN_OIDC_SUBJECTS (comma-separated): administrators. Only they can create projects, share projects, search users and receive transferred projects. Other users see only projects shared with them and skip onboarding. Subjects are mapped to user IDs with OIDC_ISSUER.
 - OIDC_ALLOW_UNVERIFIED_EMAIL=true permits first-time sign-in without a verified email when provisioning is enabled. It defaults to false.
 - OIDC_ONLY_AUTH=false keeps local password sign-in available for existing local accounts. With `true`, the login page offers only MattediWorks sign-in, signup redirects to login, and the API disables password sign-in and registration. Confirm operator access through MW Identity before enabling that mode.
 - OIDC_CLIENT_ID and OIDC_CLIENT_SECRET: actual confidential credentials.
