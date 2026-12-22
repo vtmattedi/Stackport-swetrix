@@ -798,6 +798,7 @@
     "common": {
       "password": "Senha",
       "noRemember": "Não lembrar de mim.",
+      "rememberMe": "Manter minha sessão",
       "noRememberHint": "Marque esta caixa para ser desconectado ao fechar o navegador. Sua sessão será armazenada temporariamente em vez de permanentemente.",
       "repeat": "Repetir senha",
       "changePassword": "Alterar senha",

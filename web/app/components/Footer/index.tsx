@@ -681,6 +681,30 @@ const SimpleLegalLink = ({
   )
 }
 
+const MW_GITHUB_URL = 'https://github.com/vtmattedi/Stackport-swetrix'
+
+const GithubStarButton = ({
+  href,
+  label,
+  className,
+}: {
+  href: string
+  label: string
+  className?: string
+}) => (
+  <div className={className}>
+    <a
+      href={href}
+      target='_blank'
+      rel='noopener noreferrer'
+      className='inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50'
+    >
+      <GithubLogoIcon className='mr-1.5 h-4 w-4' weight='duotone' />
+      <span>{label}</span>
+    </a>
+  </div>
+)
+
 const Footer = ({ showDBIPMessage, compactMwLogin }: FooterProps) => {
   const { t } = useTranslation('common')
   const year = new Date().getFullYear()
@@ -919,10 +943,6 @@ const Footer = ({ showDBIPMessage, compactMwLogin }: FooterProps) => {
                 )}
               </Text>
 
-              {isSelfhosted ? (
-                <MwDeploymentNotice className='mt-4 max-w-72 text-gray-200' />
-              ) : null}
-
               {isSelfhosted ? null : (
                 <div className='mt-2 flex text-sm text-gray-200'>
                   <Trans t={t} i18nKey='footer.madeInHostedIn'>
@@ -951,17 +971,22 @@ const Footer = ({ showDBIPMessage, compactMwLogin }: FooterProps) => {
                 </div>
               )}
 
-              <div className='mt-6'>
-                <a
-                  href={GITHUB_URL}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50'
-                >
-                  <GithubLogoIcon className='mr-1.5 h-4 w-4' weight='duotone' />
-                  <span>{t('footer.starOnGithub')}</span>
-                </a>
-              </div>
+              <GithubStarButton
+                href={GITHUB_URL}
+                label={t('footer.starOnGithub')}
+                className='mt-6'
+              />
+
+              {isSelfhosted ? (
+                <>
+                  <MwDeploymentNotice className='mt-6 max-w-72 text-gray-200' />
+                  <GithubStarButton
+                    href={MW_GITHUB_URL}
+                    label={t('footer.starMwOnGithub')}
+                    className='mt-4'
+                  />
+                </>
+              ) : null}
 
               <div className='mt-4 flex flex-col space-y-3 sm:flex-row sm:space-y-0 sm:space-x-3'>
                 <LanguageSelector />
