@@ -1,5 +1,4 @@
 import cx from 'clsx'
-import { KeyIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -7,6 +6,7 @@ import { toast } from 'sonner'
 import AuthLastUsedBadge from '~/components/AuthLastUsedBadge'
 import { useAuthProxy } from '~/hooks/useAuthProxy'
 import Button from '~/ui/Button'
+import MattediWorksMark from '~/ui/icons/MattediWorksMark'
 
 interface OIDCAuthProps {
   remember: boolean
@@ -51,8 +51,8 @@ const OIDCAuth = ({
       onClick={signIn}
       disabled={disabled || loading}
     >
-      <KeyIcon className='mr-2 size-5' />
-      MW Identity
+      <MattediWorksMark className='mr-2 size-5 shrink-0' />
+      <span className='font-bold'>Login with MattediWorks</span>
       {lastUsed ? (
         <AuthLastUsedBadge className='pointer-events-none absolute -top-2 right-2' />
       ) : null}
