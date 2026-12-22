@@ -3783,7 +3783,7 @@
   },
   "footer": {
     "description": "Analyse web indépendante qui respecte la vie privée des utilisateurs",
-    "ceDescription": "Il s’agit d’une édition communautaire de Swetrix, fonctionnant sur une infrastructure auto‑gérée. Nous ne pouvons pas garantir ses performances ni sa fiabilité. Pour l’hébergement géré officiel, consultez <url>swetrix.com</url>.",
+    "ceDescription": "Cette instance de l’édition communautaire de Swetrix fonctionne sur une infrastructure exploitée par <operator>MattediWorks</operator>. Nous ne pouvons pas garantir ses performances ni sa fiabilité. Pour l’hébergement géré officiel, consultez <url>swetrix.com</url>.",
     "madeInHostedIn": "Fabriqué dans <0></0> / <1></1>, hébergé dans <2></2>",
     "products": "Produits",
     "resources": "Ressources",

@@ -615,7 +615,7 @@ const AuthedHeader = ({
           <div className='flex items-center'>
             {/* Logo */}
             <Link to={routes.main}>
-              <SwetrixLogo theme={inverted ? 'dark' : undefined} />
+              <SwetrixLogo theme={inverted ? 'dark' : undefined} withOperator />
             </Link>
 
             <div className='ml-10 hidden gap-4 space-x-1 lg:flex'>
@@ -698,10 +698,10 @@ const NotAuthedHeader = ({
           <div className='flex items-center'>
             {/* Logo */}
             {refPage ? (
-              <SwetrixLogo theme={inverted ? 'dark' : undefined} />
+              <SwetrixLogo theme={inverted ? 'dark' : undefined} withOperator />
             ) : (
               <Link to={routes.main}>
-                <SwetrixLogo theme={inverted ? 'dark' : undefined} />
+                <SwetrixLogo theme={inverted ? 'dark' : undefined} withOperator />
               </Link>
             )}
 
@@ -847,7 +847,7 @@ const Header = ({ refPage, transparent, inverted }: HeaderProps) => {
         <div className='fixed inset-0 z-10' />
         <DialogPanel className='fixed inset-y-0 top-0 right-0 z-30 w-full overflow-y-auto border-gray-300/80 bg-gray-100/80 p-4 backdrop-blur-2xl sm:max-w-sm sm:border dark:border-slate-900/80 dark:bg-slate-900/80'>
           <div className='flex items-center justify-between'>
-            <SwetrixLogo />
+            <SwetrixLogo withOperator />
             <div className='flex items-center justify-center space-x-3'>
               {/* Theme switch */}
               {theme === 'dark' ? (

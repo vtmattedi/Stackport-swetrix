@@ -3788,7 +3788,7 @@
   },
   "footer": {
     "description": "Niezależna analityka internetowa, która szanuje prywatność",
-    "ceDescription": "To jest edycja społecznościowa Swetrix działająca na samodzielnie zarządzanej infrastrukturze. Nie możemy zagwarantować jej wydajności ani niezawodności. Oficjalny, zarządzany hosting znajdziesz na <url>swetrix.com</url>.",
+    "ceDescription": "Ta instancja edycji społecznościowej Swetrix działa na infrastrukturze obsługiwanej przez <operator>MattediWorks</operator>. Nie możemy zagwarantować jej wydajności ani niezawodności. Oficjalny, zarządzany hosting znajdziesz na <url>swetrix.com</url>.",
     "madeInHostedIn": "Wyprodukowano w <0></0> / <1></1>, hostowane w <2></2>",
     "products": "Produkty",
     "resources": "Zasoby",

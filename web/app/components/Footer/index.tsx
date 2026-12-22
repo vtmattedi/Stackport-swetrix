@@ -884,6 +884,12 @@ const Footer = ({ showDBIPMessage }: FooterProps) => {
                     t={t}
                     i18nKey='footer.ceDescription'
                     components={{
+                      operator: (
+                        <a
+                          href='https://mattediworks.com'
+                          className='text-indigo-400 hover:text-indigo-300'
+                        />
+                      ),
                       url: (
                         <a
                           href='https://swetrix.com'

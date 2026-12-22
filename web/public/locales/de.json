@@ -3778,7 +3778,7 @@
   },
   "footer": {
     "description": "Unabhängige Webanalyse, die die Privatsphäre der Nutzer respektiert",
-    "ceDescription": "Dies ist die Community Edition von Swetrix, die auf selbst verwalteter Infrastruktur läuft. Wir können ihre Leistung oder Zuverlässigkeit nicht garantieren. Für offizielles Managed Hosting besuchen Sie <url>swetrix.com</url>.",
+    "ceDescription": "Diese Instanz der Swetrix Community Edition läuft auf Infrastruktur, die von <operator>MattediWorks</operator> betrieben wird. Wir können ihre Leistung oder Zuverlässigkeit nicht garantieren. Für offizielles Managed Hosting besuchen Sie <url>swetrix.com</url>.",
     "madeInHostedIn": "Hergestellt in <0></0> / <1></1>, gehostet in <2></2>",
     "products": "Produkte",
     "resources": "Ressourcen",

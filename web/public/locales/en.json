@@ -3778,7 +3778,7 @@
   },
   "footer": {
     "description": "Independent web analytics that respects user privacy",
-    "ceDescription": "This is a community edition of Swetrix, running on self-managed infrastructure. We cannot guarantee its performance or reliability. For official managed hosting, check out <url>swetrix.com</url>.",
+    "ceDescription": "This instance of Swetrix Community Edition runs on infrastructure operated by <operator>MattediWorks</operator>. We cannot guarantee its performance or reliability. For official managed hosting, check out <url>swetrix.com</url>.",
     "madeInHostedIn": "Made in <0></0> / <1></1>, hosted in <2></2>",
     "products": "Products",
     "resources": "Resources",

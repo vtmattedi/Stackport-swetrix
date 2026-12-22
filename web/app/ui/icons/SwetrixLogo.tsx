@@ -5,13 +5,19 @@ import { useTranslation } from 'react-i18next'
 import { isSelfhosted, ThemeType } from '~/lib/constants'
 import { useTheme } from '~/providers/ThemeProvider'
 import { Text } from '../Text'
+import MattediWorksMark from './MattediWorksMark'
 
 interface SwetrixLogoProps {
   className?: string
   theme?: ThemeType
+  withOperator?: boolean
 }
 
-const SwetrixLogo = ({ className, theme: themeOverride }: SwetrixLogoProps) => {
+const SwetrixLogo = ({
+  className,
+  theme: themeOverride,
+  withOperator,
+}: SwetrixLogoProps) => {
   const { theme: currentTheme } = useTheme()
   const { t } = useTranslation()
   const gradientId = useId()
@@ -25,6 +31,24 @@ const SwetrixLogo = ({ className, theme: themeOverride }: SwetrixLogoProps) => {
         className,
       )}
     >
+      {withOperator && isSelfhosted ? (
+        <>
+          <MattediWorksMark
+            className={cx(
+              'size-8 shrink-0',
+              theme === 'dark' ? 'text-white' : 'text-slate-900',
+            )}
+          />
+          <span className='sr-only'>MattediWorks</span>
+          <span
+            aria-hidden='true'
+            className={cx(
+              'mx-1 h-7 w-px shrink-0',
+              theme === 'dark' ? 'bg-slate-600' : 'bg-slate-300',
+            )}
+          />
+        </>
+      ) : null}
       <svg height='28' width='24' viewBox='0 0 24 28' aria-hidden='true'>
         <defs>
           <linearGradient

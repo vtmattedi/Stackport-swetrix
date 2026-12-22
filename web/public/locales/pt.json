@@ -3783,7 +3783,7 @@
   },
   "footer": {
     "description": "Análise web independente que respeita a privacidade do usuário",
-    "ceDescription": "Esta é uma edição da comunidade do Swetrix, executada em infraestrutura autogerenciada. Não podemos garantir seu desempenho ou confiabilidade. Para hospedagem gerenciada oficial, confira <url>swetrix.com</url>.",
+    "ceDescription": "Esta instância da edição da comunidade do Swetrix é executada em infraestrutura operada pela <operator>MattediWorks</operator>. Não podemos garantir seu desempenho ou confiabilidade. Para hospedagem gerenciada oficial, confira <url>swetrix.com</url>.",
     "madeInHostedIn": "Feito em <0></0> / <1></1>, hospedado em <2></2>",
     "products": "Produtos",
     "resources": "Recursos",
