@@ -39,6 +39,7 @@ const routes = Object.freeze({
   blog: '/blog',
   glossary: '/glossary',
   imprint: '/imprint',
+  groups: '/groups',
   organisations: '/organisations',
   organisation: '/organisations/:id',
   dataPolicy: '/data-policy',

@@ -3936,5 +3936,22 @@
       }
     },
     "projectReadOnly": "This account has a viewer role on this project, so its key can only read project data."
+  },
+  "groups": {
+    "title": "Project groups",
+    "description": "Group projects and share a whole group with MW accounts at once. Members get access to every project in the group, including ones added later.",
+    "newGroupName": "New group name",
+    "create": "Create group",
+    "empty": "No groups yet.",
+    "name": "Group name",
+    "members": "Members",
+    "noMembers": "No members yet.",
+    "projects": "Projects",
+    "noProjects": "No projects in this group.",
+    "searchUsers": "Find a user by email",
+    "addProject": "Add a project…",
+    "moveHint": "moves from its current group",
+    "confirmDelete": "Delete the group \"{{name}}\"? Its projects stay, but members lose access through it.",
+    "link": "Groups"
   }
 }

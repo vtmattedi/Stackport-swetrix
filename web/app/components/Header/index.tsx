@@ -35,6 +35,7 @@ import {
   CreditCardIcon,
   GearIcon,
   BuildingsIcon,
+  UsersThreeIcon,
   SignOutIcon,
   SignInIcon,
   UserPlusIcon,
@@ -505,6 +506,17 @@ const ProfileMenu = ({
                 {t('common.accountSettings')}
               </Link>
             </MenuItem>
+            {isSelfhosted && user?.isAdmin ? (
+              <MenuItem>
+                <Link
+                  to={routes.groups}
+                  className='flex items-center gap-2 rounded-md p-2 text-sm text-gray-700 transition-colors hover:bg-gray-200 dark:text-gray-50 dark:hover:bg-slate-900/60'
+                >
+                  <UsersThreeIcon className='h-4 w-4' />
+                  {t('groups.link')}
+                </Link>
+              </MenuItem>
+            ) : null}
             {!isSelfhosted ? (
               <MenuItem>
                 <Link
@@ -794,7 +806,7 @@ interface HeaderProps {
 
 const Header = ({ refPage, transparent, inverted }: HeaderProps) => {
   const { t } = useTranslation('common')
-  const { isAuthenticated, logout } = useAuth()
+  const { isAuthenticated, logout, user } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const { theme, setTheme } = useTheme()
@@ -1094,6 +1106,16 @@ const Header = ({ refPage, transparent, inverted }: HeaderProps) => {
                       <GearIcon className='h-5 w-5' />
                       {t('common.accountSettings')}
                     </Link>
+                    {isSelfhosted && user?.isAdmin ? (
+                      <Link
+                        to={routes.groups}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className='-mx-3 flex items-center gap-2 rounded-lg px-3 py-2 text-base leading-7 font-semibold text-gray-900 transition-colors hover:bg-gray-400/20 dark:text-gray-50 dark:hover:bg-slate-700/50'
+                      >
+                        <UsersThreeIcon className='h-5 w-5' />
+                        {t('groups.link')}
+                      </Link>
+                    ) : null}
                     {!isSelfhosted ? (
                       <Link
                         to={routes.organisations}

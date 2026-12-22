@@ -486,11 +486,20 @@ const deleteProjectSharesByProjectClickhouse = async (projectId: string) => {
       'ALTER TABLE project_share DELETE WHERE projectId = {projectId:FixedString(12)}',
     query_params: { projectId },
   })
+  await clickhouse.command({
+    query:
+      'ALTER TABLE project_group_project DELETE WHERE projectId = {projectId:FixedString(12)}',
+    query_params: { projectId },
+  })
 }
 
 const deleteProjectSharesByUserIdClickhouse = async (userId: string) => {
   await clickhouse.command({
     query: `ALTER TABLE project_share DELETE WHERE userId = {userId:FixedString(36)}`,
+    query_params: { userId },
+  })
+  await clickhouse.command({
+    query: `ALTER TABLE project_group_member DELETE WHERE userId = {userId:FixedString(36)}`,
     query_params: { userId },
   })
 }
@@ -561,6 +570,23 @@ const findProjectSharesByProjectClickhouse = async (
           FROM project_share ps
           LEFT JOIN user u ON ps.userId = u.id
           WHERE ps.projectId = {projectId:FixedString(12)}
+
+          UNION ALL
+
+          SELECT
+            gm.id AS id,
+            gm.role AS role,
+            toInt8(1) AS confirmed,
+            gm.created AS created,
+            gm.updated AS updated,
+            u.id AS userId,
+            u.email AS email
+          FROM project_group_member gm
+          LEFT JOIN user u ON gm.userId = u.id
+          WHERE gm.groupId IN (
+            SELECT groupId FROM project_group_project
+            WHERE projectId = {projectId:FixedString(12)}
+          )
         `,
         query_params: { projectId },
       })
@@ -601,6 +627,30 @@ const findProjectSharesByUserClickhouse = async (
           FROM project_share ps
           LEFT JOIN project p ON ps.projectId = p.id
           WHERE ps.userId = {userId:FixedString(36)}
+          ${whereSearch}
+
+          UNION ALL
+
+          SELECT
+            gm.id AS id,
+            gm.role AS role,
+            toInt8(1) AS confirmed,
+            gm.created AS created,
+            gm.updated AS updated,
+            p.id AS projectId,
+            p.name AS projectName,
+            p.origins AS projectOrigins,
+            p.ipBlacklist AS projectIpBlacklist,
+            p.countryBlacklist AS projectCountryBlacklist,
+            p.active AS projectActive,
+            p.public AS projectPublic,
+            p.isPasswordProtected AS projectIsPasswordProtected,
+            p.botsProtectionLevel AS projectBotsProtectionLevel,
+            p.created AS projectCreated
+          FROM project_group_member gm
+          INNER JOIN project_group_project gp ON gp.groupId = gm.groupId
+          INNER JOIN project p ON gp.projectId = p.id
+          WHERE gm.userId = {userId:FixedString(36)}
           ${whereSearch}
         `,
         query_params: { userId, search: `%${search}%` },

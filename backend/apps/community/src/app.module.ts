@@ -8,6 +8,7 @@ import { I18nModule } from 'nestjs-i18n'
 import { UserModule } from './user/user.module'
 import { AnalyticsModule } from './analytics/analytics.module'
 import { ProjectModule } from './project/project.module'
+import { ProjectGroupModule } from './project-group/project-group.module'
 import { TaskManagerModule } from './task-manager/task-manager.module'
 import { PingModule } from './ping/ping.module'
 import { GoalModule } from './goal/goal.module'
@@ -76,6 +77,7 @@ const modules = [
   UserModule,
   MailerModule,
   ProjectModule,
+  ProjectGroupModule,
   AnalyticsModule,
   PingModule,
   GoalModule,

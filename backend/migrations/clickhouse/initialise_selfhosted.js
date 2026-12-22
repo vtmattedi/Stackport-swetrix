@@ -239,6 +239,37 @@ const CLICKHOUSE_INIT_QUERIES = [
   ENGINE = MergeTree()
   PRIMARY KEY id;`,
 
+  `CREATE TABLE IF NOT EXISTS ${dbName}.project_group
+  (
+    id FixedString(36),
+    name String CODEC(ZSTD(3)),
+    created DateTime CODEC(Delta(4), LZ4),
+    updated DateTime CODEC(Delta(4), LZ4)
+  )
+  ENGINE = MergeTree()
+  PRIMARY KEY id;`,
+
+  `CREATE TABLE IF NOT EXISTS ${dbName}.project_group_member
+  (
+    id FixedString(36),
+    groupId FixedString(36),
+    userId FixedString(36),
+    role String CODEC(ZSTD(3)),
+    created DateTime CODEC(Delta(4), LZ4),
+    updated DateTime CODEC(Delta(4), LZ4)
+  )
+  ENGINE = MergeTree()
+  PRIMARY KEY id;`,
+
+  `CREATE TABLE IF NOT EXISTS ${dbName}.project_group_project
+  (
+    groupId FixedString(36),
+    projectId FixedString(12),
+    created DateTime CODEC(Delta(4), LZ4)
+  )
+  ENGINE = MergeTree()
+  PRIMARY KEY (groupId, projectId);`,
+
   `CREATE TABLE IF NOT EXISTS ${dbName}.annotation
   (
     id FixedString(36),
