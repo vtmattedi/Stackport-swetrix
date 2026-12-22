@@ -28,7 +28,7 @@ services:
       context: ./web
     restart: unless-stopped
     environment:
-      BASE_URL: ${BASE_URL:-https://apoc.mattediworks.com}
+      BASE_URL: ${BASE_URL:-https://analytics.mattediworks.com}
       OIDC_ENABLED: "${OIDC_ENABLED:-false}"
     depends_on:
       swetrix-api:
@@ -45,7 +45,7 @@ services:
       context: ./backend
     restart: unless-stopped
     environment:
-      BASE_URL: ${BASE_URL:-https://apoc.mattediworks.com}
+      BASE_URL: ${BASE_URL:-https://analytics.mattediworks.com}
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:?set SECRET_KEY_BASE}
       DISABLE_REGISTRATION: "${DISABLE_REGISTRATION:-true}"
       DEBUG_MODE: "false"
@@ -130,7 +130,7 @@ services:
       SWETRIX_API_URL: http://swetrix-api:5005
       SWETRIX_MCP_HOST: 0.0.0.0
       SWETRIX_MCP_PORT: "3100"
-      SWETRIX_MCP_ALLOWED_HOSTS: ${PUBLIC_HOST:-apoc.mattediworks.com}
+      SWETRIX_MCP_ALLOWED_HOSTS: ${PUBLIC_HOST:-analytics.mattediworks.com}
       SWETRIX_MCP_ENABLE_WRITES: "false"
     healthcheck:
       # A valid host with no API key must receive 401; do not store a key in health probes.

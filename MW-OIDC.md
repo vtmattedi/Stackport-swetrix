@@ -8,7 +8,7 @@ Corresponding modified source is this fork. Retain the license and provide sourc
 
 Use `feature/oidc` and `docker-compose.stackport.yml`. Route HTTPS to `gateway:80` and retain the existing ClickHouse and Redis volumes. The source build requires several GB of RAM and internet access.
 
-Configure a private MW Identity v2 application and environment with eligible subjects. Register a confidential client with `client_secret_basic`, authorization code with S256, the `openid`, `email` and `profile` scopes, and a grant to the issuer's `/oauth/userinfo` resource. Register the exact `${BASE_URL}/socialised` callback. For the example deployment that is `https://apoc.mattediworks.com/socialised`.
+Configure a private MW Identity v2 application and environment with eligible subjects. Register a confidential client with `client_secret_basic`, authorization code with S256, the `openid`, `email` and `profile` scopes, and a grant to the issuer's `/oauth/userinfo` resource. Register the exact `${BASE_URL}/socialised` callback. MW Analytics uses `https://analytics.mattediworks.com/socialised`.
 
 Stackport .env additions/changes:
 - OIDC_ISSUER=https://identity.mattediworks.com
