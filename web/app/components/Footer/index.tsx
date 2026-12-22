@@ -35,6 +35,7 @@ import {
 import _map from 'lodash/map'
 import React, { memo, type FC } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import MwDeploymentNotice from '~/components/MwDeploymentNotice'
 import { Link } from '~/ui/Link'
 import { Text } from '~/ui/Text'
 
@@ -55,7 +56,6 @@ import {
 import { useTheme } from '~/providers/ThemeProvider'
 import Dropdown from '~/ui/Dropdown'
 import Flag from '~/ui/Flag'
-import MattediWorksMark from '~/ui/icons/MattediWorksMark'
 import SwetrixLogo from '~/ui/icons/SwetrixLogo'
 import { cn } from '~/utils/generic'
 import routesPath from '~/utils/routes'
@@ -596,6 +596,7 @@ const ThemeSelector = () => {
 }
 
 interface FooterProps {
+  compactMwLogin?: boolean
   showDBIPMessage?: boolean
 }
 
@@ -680,9 +681,26 @@ const SimpleLegalLink = ({
   )
 }
 
-const Footer = ({ showDBIPMessage }: FooterProps) => {
+const Footer = ({ showDBIPMessage, compactMwLogin }: FooterProps) => {
   const { t } = useTranslation('common')
   const year = new Date().getFullYear()
+  const copyright = `© 2021-${year} ${t('footer.copy')}`
+
+  if (compactMwLogin) {
+    return (
+      <footer
+        aria-label={t('ariaLabels.footer')}
+        className='border-t border-slate-200/80 px-6 py-5 text-slate-600 sm:py-6 dark:border-slate-800 dark:text-slate-300'
+      >
+        <div className='mx-auto max-w-xl space-y-3'>
+          <MwDeploymentNotice />
+          <p className='text-xs text-slate-500 dark:text-slate-400'>
+            {copyright}
+          </p>
+        </div>
+      </footer>
+    )
+  }
 
   return (
     <footer
@@ -901,6 +919,10 @@ const Footer = ({ showDBIPMessage }: FooterProps) => {
                 )}
               </Text>
 
+              {isSelfhosted ? (
+                <MwDeploymentNotice className='mt-4 max-w-72 text-gray-200' />
+              ) : null}
+
               {isSelfhosted ? null : (
                 <div className='mt-2 flex text-sm text-gray-200'>
                   <Trans t={t} i18nKey='footer.madeInHostedIn'>
@@ -949,30 +971,9 @@ const Footer = ({ showDBIPMessage }: FooterProps) => {
           </div>
 
           <div className='flex flex-col items-start border-t border-white/10 pt-6 lg:pt-8'>
-            {isSelfhosted ? (
-              <section className='mb-6 flex w-full items-start gap-4 rounded-lg border border-white/15 bg-slate-950/50 p-4 sm:p-5'>
-                <MattediWorksMark className='size-9 shrink-0 text-white' />
-                <div className='space-y-1.5'>
-                  <h3 className='font-semibold text-white'>
-                    <a href='https://mattediworks.com' className='hover:underline'>
-                      {t('footer.mwOperator')}
-                    </a>
-                  </h3>
-                  <Text as='p' size='sm' className='text-gray-200'>
-                    {t('footer.mwChanges')}
-                  </Text>
-                  <a
-                    href='https://github.com/vtmattedi/Stackport-swetrix/tree/feature/oidc'
-                    className='inline-block text-sm font-medium text-indigo-300 underline underline-offset-2 hover:text-white'
-                  >
-                    {t('footer.mwSource')}
-                  </a>
-                </div>
-              </section>
-            ) : null}
             <div className='flex w-full flex-col items-center gap-4 text-center text-sm md:flex-row md:justify-between md:text-left'>
               <div className='text-gray-200'>
-                &copy; 2021-{year} {t('footer.copy')}
+                {copyright}
                 {showDBIPMessage && isSelfhosted ? (
                   <>
                     {' · '}
