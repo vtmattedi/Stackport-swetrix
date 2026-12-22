@@ -3783,7 +3783,10 @@
   },
   "footer": {
     "description": "Análise web independente que respeita a privacidade do usuário",
-    "ceDescription": "Esta instância da edição da comunidade do Swetrix é executada em infraestrutura operada pela <operator>MattediWorks</operator>. Não podemos garantir seu desempenho ou confiabilidade. Para hospedagem gerenciada oficial, confira <url>swetrix.com</url>.",
+    "ceDescription": "Esta é uma edição da comunidade do Swetrix, executada em infraestrutura autogerenciada. Não podemos garantir seu desempenho ou confiabilidade. Para hospedagem gerenciada oficial, confira <url>swetrix.com</url>.",
+    "mwOperator": "Operado pela MattediWorks",
+    "mwChanges": "A MattediWorks adicionou o acesso com MW Identity, a identidade visual da MattediWorks e a configuração de implantação no Stackport a esta versão derivada da edição da comunidade do Swetrix.",
+    "mwSource": "Ver o código-fonte desta implantação",
     "madeInHostedIn": "Feito em <0></0> / <1></1>, hospedado em <2></2>",
     "products": "Produtos",
     "resources": "Recursos",

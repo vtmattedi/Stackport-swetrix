@@ -3783,7 +3783,10 @@
   },
   "footer": {
     "description": "Analyse web indépendante qui respecte la vie privée des utilisateurs",
-    "ceDescription": "Cette instance de l’édition communautaire de Swetrix fonctionne sur une infrastructure exploitée par <operator>MattediWorks</operator>. Nous ne pouvons pas garantir ses performances ni sa fiabilité. Pour l’hébergement géré officiel, consultez <url>swetrix.com</url>.",
+    "ceDescription": "Il s’agit d’une édition communautaire de Swetrix, fonctionnant sur une infrastructure auto‑gérée. Nous ne pouvons pas garantir ses performances ni sa fiabilité. Pour l’hébergement géré officiel, consultez <url>swetrix.com</url>.",
+    "mwOperator": "Exploité par MattediWorks",
+    "mwChanges": "MattediWorks a ajouté la connexion avec MW Identity, son identité visuelle et la configuration de déploiement Stackport à cette version dérivée de l’édition communautaire de Swetrix.",
+    "mwSource": "Voir le code source de ce déploiement",
     "madeInHostedIn": "Fabriqué dans <0></0> / <1></1>, hébergé dans <2></2>",
     "products": "Produits",
     "resources": "Ressources",

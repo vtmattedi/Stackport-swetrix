@@ -55,6 +55,7 @@ import {
 import { useTheme } from '~/providers/ThemeProvider'
 import Dropdown from '~/ui/Dropdown'
 import Flag from '~/ui/Flag'
+import MattediWorksMark from '~/ui/icons/MattediWorksMark'
 import SwetrixLogo from '~/ui/icons/SwetrixLogo'
 import { cn } from '~/utils/generic'
 import routesPath from '~/utils/routes'
@@ -884,12 +885,6 @@ const Footer = ({ showDBIPMessage }: FooterProps) => {
                     t={t}
                     i18nKey='footer.ceDescription'
                     components={{
-                      operator: (
-                        <a
-                          href='https://mattediworks.com'
-                          className='text-indigo-400 hover:text-indigo-300'
-                        />
-                      ),
                       url: (
                         <a
                           href='https://swetrix.com'
@@ -954,6 +949,27 @@ const Footer = ({ showDBIPMessage }: FooterProps) => {
           </div>
 
           <div className='flex flex-col items-start border-t border-white/10 pt-6 lg:pt-8'>
+            {isSelfhosted ? (
+              <section className='mb-6 flex w-full items-start gap-4 rounded-lg border border-white/15 bg-slate-950/50 p-4 sm:p-5'>
+                <MattediWorksMark className='size-9 shrink-0 text-white' />
+                <div className='space-y-1.5'>
+                  <h3 className='font-semibold text-white'>
+                    <a href='https://mattediworks.com' className='hover:underline'>
+                      {t('footer.mwOperator')}
+                    </a>
+                  </h3>
+                  <Text as='p' size='sm' className='text-gray-200'>
+                    {t('footer.mwChanges')}
+                  </Text>
+                  <a
+                    href='https://github.com/vtmattedi/Stackport-swetrix/tree/feature/oidc'
+                    className='inline-block text-sm font-medium text-indigo-300 underline underline-offset-2 hover:text-white'
+                  >
+                    {t('footer.mwSource')}
+                  </a>
+                </div>
+              </section>
+            ) : null}
             <div className='flex w-full flex-col items-center gap-4 text-center text-sm md:flex-row md:justify-between md:text-left'>
               <div className='text-gray-200'>
                 &copy; 2021-{year} {t('footer.copy')}

@@ -3778,7 +3778,10 @@
   },
   "footer": {
     "description": "Unabhängige Webanalyse, die die Privatsphäre der Nutzer respektiert",
-    "ceDescription": "Diese Instanz der Swetrix Community Edition läuft auf Infrastruktur, die von <operator>MattediWorks</operator> betrieben wird. Wir können ihre Leistung oder Zuverlässigkeit nicht garantieren. Für offizielles Managed Hosting besuchen Sie <url>swetrix.com</url>.",
+    "ceDescription": "Dies ist die Community Edition von Swetrix, die auf selbst verwalteter Infrastruktur läuft. Wir können ihre Leistung oder Zuverlässigkeit nicht garantieren. Für offizielles Managed Hosting besuchen Sie <url>swetrix.com</url>.",
+    "mwOperator": "Betrieben von MattediWorks",
+    "mwChanges": "MattediWorks hat diesem Fork der Swetrix Community Edition die Anmeldung mit MW Identity, das MattediWorks-Design und die Stackport-Bereitstellungskonfiguration hinzugefügt.",
+    "mwSource": "Quellcode dieser Bereitstellung ansehen",
     "madeInHostedIn": "Hergestellt in <0></0> / <1></1>, gehostet in <2></2>",
     "products": "Produkte",
     "resources": "Ressourcen",
