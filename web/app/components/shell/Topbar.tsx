@@ -157,7 +157,8 @@ const Topbar = () => {
   const { user } = useAuth()
   const { theme, setTheme } = useTheme()
   const shell = useShell()
-  const crumbs = useCrumbs()
+  const pathCrumbs = useCrumbs()
+  const crumbs = shell?.crumbs ?? pathCrumbs
 
   return (
     <header className='sticky top-0 z-30 flex h-[var(--header-height)] shrink-0 items-center gap-3 border-b border-gray-200 bg-white/90 px-3 backdrop-blur sm:px-5 dark:border-slate-800/60 dark:bg-slate-950/90'>

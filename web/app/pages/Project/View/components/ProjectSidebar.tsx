@@ -16,7 +16,9 @@ import React, {
   useRef,
   memo,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { useShell } from '~/components/shell/ShellContext'
 import { Link } from '~/ui/Link'
 import { LinkProps } from 'react-router'
 
@@ -27,6 +29,8 @@ import { cn } from '~/utils/generic'
 import { getFaviconHost, getFaviconUrl } from '~/utils/referrers'
 import routes from '~/utils/routes'
 
+const SHELL_PANEL_CLASS =
+  'flex min-h-0 flex-1 flex-col border-t border-gray-200 dark:border-slate-800/60'
 const SIDEBAR_COLLAPSED_KEY = 'project-sidebar-collapsed'
 const SIDEBAR_GROUPS_KEY = 'project-sidebar-groups'
 
@@ -332,18 +336,26 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   dataLoading,
   searchParams,
   allowedToManage,
-  isMobileOpen = false,
-  onMobileClose,
+  isMobileOpen: isMobileOpenProp = false,
+  onMobileClose: onMobileCloseProp,
   isEmbedded = false,
   className,
 }) => {
+  // Inside the app shell the navigation lives in the shell's sidebar, which
+  // owns collapsing and the mobile drawer. Embedded views have no shell and
+  // draw their own panel.
+  const shell = useShell()
+  const inShell = !!shell && !isEmbedded
+  const isMobileOpen = inShell ? false : isMobileOpenProp
+  const onMobileClose = inShell ? shell?.closeMobile : onMobileCloseProp
+
   const faviconHost = useMemo(
     () => getFaviconHost(websiteUrl || null),
     [websiteUrl],
   )
   const { t } = useTranslation('common')
   const shouldCollapseByDefault = searchParams.get('collapsed') === 'true'
-  const [isCollapsed, setIsCollapsed] = useState(() => {
+  const [isCollapsedLocal, setIsCollapsed] = useState(() => {
     if (shouldCollapseByDefault) {
       return true
     }
@@ -354,6 +366,8 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
 
     return false
   })
+
+  const isCollapsed = inShell ? !!shell?.iconOnly : isCollapsedLocal
 
   const [isScrolled, setIsScrolled] = useState(false)
 
@@ -473,9 +487,11 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
     return groups
   }, [tabs, t])
 
+  const Wrapper = inShell ? 'div' : 'aside'
+
   const sidebarContent = (
-    <aside
-      className={cn(
+    <Wrapper
+      className={inShell ? SHELL_PANEL_CLASS : cn(
         'sticky top-2 flex shrink-0 flex-col self-start overflow-hidden',
         isMobileOpen
           ? 'h-screen w-64 border-r border-gray-200 bg-white dark:border-slate-800/60 dark:bg-slate-950'
@@ -663,7 +679,7 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
       </div>
 
       <div className='flex flex-col gap-0.5 px-2 py-2'>
-        {!isMobileOpen ? (
+        {!isMobileOpen && !inShell ? (
           <button
             type='button'
             onClick={toggleCollapsed}
@@ -715,8 +731,14 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
           </Link>
         ) : null}
       </div>
-    </aside>
+    </Wrapper>
   )
+
+  if (inShell) {
+    return shell?.projectSlot
+      ? createPortal(sidebarContent, shell.projectSlot)
+      : null
+  }
 
   if (isMobileOpen) {
     return (

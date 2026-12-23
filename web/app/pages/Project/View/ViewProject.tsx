@@ -47,8 +47,6 @@ import {
 import { ClientOnly } from 'remix-utils/client-only'
 import { toast } from 'sonner'
 
-import Footer from '~/components/Footer'
-import Header from '~/components/Header'
 import { useProjectFeatureAccess } from '~/hooks/useProjectFeatureAccess'
 import useSize from '~/hooks/useSize'
 import { changeLanguage } from '~/i18n'
@@ -91,9 +89,9 @@ import { ChartManagerProvider } from './components/ChartManager'
 import LockedDashboard from './components/LockedDashboard'
 import PasswordRequiredModal from './components/PasswordRequiredModal'
 import PlanFeatureLocked from './components/PlanFeatureLocked'
-import ProjectSidebar, {
-  MobileSidebarTrigger,
-} from './components/ProjectSidebar'
+import ProjectSidebar from './components/ProjectSidebar'
+import DbIpNotice from '~/components/DbIpNotice'
+import { useShellCrumbs } from '~/components/shell/ShellContext'
 import SearchFilters from './components/SearchFilters'
 import { ProjectView, ProjectViewCustomEvent } from './interfaces/traffic'
 import { V2Filter } from '~/api/v2/types'
@@ -731,7 +729,6 @@ const ViewProjectContent = () => {
   }, [isActiveCompare])
 
   const [showFiltersSearch, setShowFiltersSearch] = useState(false)
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
 
   // @ts-expect-error
   const tabs: {
@@ -841,6 +838,14 @@ const ViewProjectContent = () => {
   const activeTabLabel = useMemo(
     () => _find(tabs, (tab) => tab.id === activeTab)?.label,
     [tabs, activeTab],
+  )
+
+  useShellCrumbs(
+    project
+      ? [t('shell.dashboard'), project.name, activeTabLabel || ''].filter(
+          Boolean,
+        )
+      : [],
   )
 
   useEffect(() => {
@@ -1185,12 +1190,6 @@ const ViewProjectContent = () => {
     updatePeriod(pair)
   })
 
-  const openMobileSidebar = useCallback(() => setIsMobileSidebarOpen(true), [])
-  const closeMobileSidebar = useCallback(
-    () => setIsMobileSidebarOpen(false),
-    [],
-  )
-
   const contextValue = useMemo(
     () => ({
       timezone,
@@ -1313,23 +1312,9 @@ const ViewProjectContent = () => {
   if (isPasswordRequired) {
     return (
       <>
-        {!isEmbedded ? <Header /> : null}
         <div className='flex min-h-screen flex-col bg-gray-50 dark:bg-slate-950'>
           <div className='mx-auto w-full max-w-7xl flex-1 px-4 py-2 sm:px-6 lg:px-8'>
             <div className='relative flex gap-4'>
-              <ProjectSidebar
-                tabs={tabs}
-                activeTab={activeTab}
-                onTabChange={() => {}}
-                projectId={id}
-                projectName=''
-                websiteUrl={null}
-                dataLoading={false}
-                searchParams={searchParams}
-                allowedToManage={false}
-                isEmbedded={isEmbedded}
-                className='hidden md:flex'
-              />
 
               <div className='flex min-w-0 flex-1 flex-col'>
                 {/* Skeleton header */}
@@ -1367,7 +1352,6 @@ const ViewProjectContent = () => {
             </div>
           </div>
 
-          {!isEmbedded ? <Footer /> : null}
         </div>
 
         {/* Password Modal - wrapped in ClientOnly to prevent SSR hydration mismatch with HeadlessUI portals */}
@@ -1386,7 +1370,6 @@ const ViewProjectContent = () => {
   if (authLoading || !project) {
     return (
       <>
-        {!isEmbedded ? <Header /> : null}
         <div
           className={cx('flex flex-col bg-gray-50 dark:bg-slate-950', {
             'min-h-including-header': !isEmbedded,
@@ -1395,7 +1378,6 @@ const ViewProjectContent = () => {
         >
           <Loader />
         </div>
-        {!isEmbedded ? <Footer /> : null}
       </>
     )
   }
@@ -1403,7 +1385,6 @@ const ViewProjectContent = () => {
   if (project.isLocked) {
     return (
       <>
-        {!isEmbedded ? <Header /> : null}
         <div
           className={cx(
             'flex min-h-screen flex-col bg-gray-50 dark:bg-slate-950',
@@ -1429,40 +1410,12 @@ const ViewProjectContent = () => {
                 isEmbedded={isEmbedded}
                 className='hidden md:flex'
               />
-              {/* Mobile Sidebar */}
-              {isMobileSidebarOpen ? (
-                <div className='pointer-events-auto'>
-                  <ProjectSidebar
-                    tabs={tabs}
-                    activeTab={activeTab}
-                    onTabChange={setDashboardTab}
-                    projectId={id}
-                    projectName={project.name}
-                    websiteUrl={project.websiteUrl}
-                    dataLoading={dataLoading}
-                    searchParams={searchParams}
-                    allowedToManage={allowedToManage}
-                    isEmbedded={isEmbedded}
-                    isMobileOpen={isMobileSidebarOpen}
-                    onMobileClose={closeMobileSidebar}
-                  />
-                </div>
-              ) : null}
-
               {/* Main Content */}
               <div className='flex min-w-0 flex-1 flex-col'>
-                <div className='pointer-events-auto'>
-                  <MobileSidebarTrigger
-                    onClick={openMobileSidebar}
-                    activeTabLabel={activeTabLabel}
-                  />
-                </div>
                 <LockedDashboard />
               </div>
             </div>
           </div>
-
-          {!isEmbedded ? <Footer /> : null}
         </div>
       </>
     )
@@ -1486,8 +1439,6 @@ const ViewProjectContent = () => {
                   },
                 )}
               >
-                {!isEmbedded && !isMapFullscreen ? <Header /> : null}
-
                 <div className='grid flex-1 grid-cols-1'>
                   <div
                     ref={fullscreenMapRef}
@@ -1518,24 +1469,6 @@ const ViewProjectContent = () => {
                           className='pointer-events-auto z-20 hidden md:flex'
                         />
                       ) : null}
-                      {isMobileSidebarOpen && !isMapFullscreen ? (
-                        <div className='pointer-events-auto'>
-                          <ProjectSidebar
-                            tabs={tabs}
-                            activeTab={activeTab}
-                            onTabChange={setDashboardTab}
-                            projectId={id}
-                            projectName={project.name}
-                            websiteUrl={project.websiteUrl}
-                            dataLoading={dataLoading}
-                            searchParams={searchParams}
-                            allowedToManage={allowedToManage}
-                            isEmbedded={isEmbedded}
-                            isMobileOpen={isMobileSidebarOpen}
-                            onMobileClose={closeMobileSidebar}
-                          />
-                        </div>
-                      ) : null}
                       {/* Main Content */}
                       <div
                         className={cx(
@@ -1546,14 +1479,6 @@ const ViewProjectContent = () => {
                         )}
                         ref={dashboardRef}
                       >
-                        {!isMapFullscreen ? (
-                          <div className='pointer-events-auto'>
-                            <MobileSidebarTrigger
-                              onClick={openMobileSidebar}
-                              activeTabLabel={activeTabLabel}
-                            />
-                          </div>
-                        ) : null}
                         <div key={activeTab}>
                           {/* Reserve roughly a screenful while the tab chunk
                                 downloads, otherwise the page is briefly short
@@ -1774,9 +1699,7 @@ const ViewProjectContent = () => {
                   </div>
                 </div>
 
-                {isEmbedded || isMapFullscreen ? null : (
-                  <Footer showDBIPMessage />
-                )}
+                {isEmbedded || isMapFullscreen ? null : <DbIpNotice />}
               </div>
               <ViewProjectHotkeys
                 isOpened={isHotkeysHelpOpened}

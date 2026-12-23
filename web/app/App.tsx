@@ -60,14 +60,13 @@ const App = () => {
     routesPath.agencies,
   ]
 
-  // Signed-in pages get the sidebar and topbar. Project pages bring their own
-  // layout for now, and embedded views stay bare.
+  // Signed-in pages and project pages get the sidebar and topbar. Embedded
+  // views stay bare.
   const isEmbedded = searchParams.get('embedded') === 'true'
   if (
-    isAuthenticated &&
+    (isAuthenticated || isProjectViewPage) &&
     !isEmbedded &&
     !isOnboardingPage &&
-    !isProjectViewPage &&
     pathname !== routesPath.demo &&
     !_includes(routesWithOutHeader, pathname)
   ) {
