@@ -9,6 +9,7 @@ import { Toaster } from 'sonner'
 import Footer from '~/components/Footer'
 import Header from '~/components/Header'
 import AppShell from '~/components/shell/AppShell'
+import PublicShell from '~/components/shell/PublicShell'
 import { isMwIdentityEnabled, isMwIdentityOnly, stripLangFromPath } from '~/lib/constants'
 import { useAuth } from '~/providers/AuthProvider'
 import { trackSessionReplay } from '~/utils/analytics'
@@ -73,6 +74,22 @@ const App = () => {
     return (
       <>
         <AppShell />
+        {toaster}
+      </>
+    )
+  }
+
+  // Everything else a signed-out visitor sees is isolated from the app shell.
+  if (
+    !isAuthenticated &&
+    !isEmbedded &&
+    !isOnboardingPage &&
+    pathname !== routesPath.demo &&
+    !_includes(routesWithOutHeader, pathname)
+  ) {
+    return (
+      <>
+        <PublicShell />
         {toaster}
       </>
     )

@@ -62,7 +62,7 @@ const useCrumbs = () => {
   return []
 }
 
-const LanguageMenu = () => {
+export const LanguageMenu = () => {
   const {
     i18n: { language },
   } = useTranslation('common')
@@ -99,6 +99,26 @@ const LanguageMenu = () => {
         ))}
       </MenuItems>
     </Menu>
+  )
+}
+
+export const ThemeToggle = () => {
+  const { t } = useTranslation('common')
+  const { theme, setTheme } = useTheme()
+
+  return (
+    <button
+      type='button'
+      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      className={iconButton}
+      aria-label={theme === 'dark' ? t('header.light') : t('header.dark')}
+    >
+      {theme === 'dark' ? (
+        <SunIcon className='size-5' aria-hidden='true' />
+      ) : (
+        <MoonIcon className='size-5' aria-hidden='true' />
+      )}
+    </button>
   )
 }
 
@@ -155,7 +175,6 @@ const AccountMenu = () => {
 const Topbar = () => {
   const { t } = useTranslation('common')
   const { user } = useAuth()
-  const { theme, setTheme } = useTheme()
   const shell = useShell()
   const pathCrumbs = useCrumbs()
   const crumbs = shell?.crumbs ?? pathCrumbs
@@ -195,18 +214,7 @@ const Topbar = () => {
 
       <div className='ml-auto flex items-center gap-1.5'>
         {user ? <ProjectSwitcher /> : null}
-        <button
-          type='button'
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          className={iconButton}
-          aria-label={theme === 'dark' ? t('header.light') : t('header.dark')}
-        >
-          {theme === 'dark' ? (
-            <SunIcon className='size-5' aria-hidden='true' />
-          ) : (
-            <MoonIcon className='size-5' aria-hidden='true' />
-          )}
-        </button>
+        <ThemeToggle />
         <LanguageMenu />
         {user ? (
           <AccountMenu />
