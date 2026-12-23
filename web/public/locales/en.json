@@ -3957,5 +3957,17 @@
     "moveHint": "moves from its current group",
     "confirmDelete": "Delete the group \"{{name}}\"? Its projects stay, but members lose access through it.",
     "link": "Groups"
+  },
+  "shell": {
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "breadcrumb": "Breadcrumb",
+    "switchProject": "Projects",
+    "findProject": "Find a project",
+    "noProjects": "No projects found."
+  },
+  "about": {
+    "title": "About",
+    "link": "About"
   }
 }

@@ -2,13 +2,15 @@ import _endsWith from 'lodash/endsWith'
 import _includes from 'lodash/includes'
 import _startsWith from 'lodash/startsWith'
 import { useEffect } from 'react'
-import { useLocation, Outlet } from 'react-router'
+import { useLocation, useSearchParams, Outlet } from 'react-router'
 import 'dayjs/locale/uk'
 import { Toaster } from 'sonner'
 
 import Footer from '~/components/Footer'
 import Header from '~/components/Header'
+import AppShell from '~/components/shell/AppShell'
 import { isMwIdentityEnabled, isMwIdentityOnly, stripLangFromPath } from '~/lib/constants'
+import { useAuth } from '~/providers/AuthProvider'
 import { trackSessionReplay } from '~/utils/analytics'
 import routesPath from '~/utils/routes'
 
@@ -18,6 +20,8 @@ const App = () => {
   const { pathname: rawPathname } = useLocation()
   const pathname = stripLangFromPath(rawPathname)
   const { theme } = useTheme()
+  const { isAuthenticated } = useAuth()
+  const [searchParams] = useSearchParams()
 
   useEffect(() => {
     trackSessionReplay()
@@ -55,6 +59,25 @@ const App = () => {
     routesPath.gaAlternative,
     routesPath.agencies,
   ]
+
+  // Signed-in pages get the sidebar and topbar. Project pages bring their own
+  // layout for now, and embedded views stay bare.
+  const isEmbedded = searchParams.get('embedded') === 'true'
+  if (
+    isAuthenticated &&
+    !isEmbedded &&
+    !isOnboardingPage &&
+    !isProjectViewPage &&
+    pathname !== routesPath.demo &&
+    !_includes(routesWithOutHeader, pathname)
+  ) {
+    return (
+      <>
+        <AppShell />
+        {toaster}
+      </>
+    )
+  }
 
   return (
     <>
