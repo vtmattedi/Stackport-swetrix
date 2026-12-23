@@ -6,14 +6,11 @@ import _find from 'lodash/find'
 import _includes from 'lodash/includes'
 import _replace from 'lodash/replace'
 import {
-  MoonIcon,
-  SunIcon,
   WarningIcon,
   GaugeIcon,
   ChartBarIcon,
   FunnelIcon,
   GearIcon,
-  KeyboardIcon,
   TargetIcon,
   ShieldCheckIcon,
   SparkleIcon,
@@ -49,7 +46,6 @@ import { toast } from 'sonner'
 
 import { useProjectFeatureAccess } from '~/hooks/useProjectFeatureAccess'
 import useSize from '~/hooks/useSize'
-import { changeLanguage } from '~/i18n'
 import {
   tbPeriodPairs,
   DEFAULT_TIMEZONE,
@@ -66,17 +62,10 @@ import {
   type TimeBucket,
   VALID_PERIODS,
   VALID_TIME_BUCKETS,
-  whitelist,
-  languages,
-  languageFlag,
 } from '~/lib/constants'
 import ViewProjectHotkeys from '~/modals/ViewProjectHotkeys'
 import { useAuth } from '~/providers/AuthProvider'
-import { useTheme } from '~/providers/ThemeProvider'
 import { ProjectViewActionData } from '~/routes/projects.$id'
-import Button from '~/ui/Button'
-import Dropdown from '~/ui/Dropdown'
-import Flag from '~/ui/Flag'
 import Loader from '~/ui/Loader'
 import { getItem, setItem } from '~/utils/localstorage'
 
@@ -321,7 +310,6 @@ const ViewProjectContent = () => {
   const featureFlagsAccess = useProjectFeatureAccess('featureFlags')
   const replaysAccess = useProjectFeatureAccess('replays')
 
-  const { theme, setTheme } = useTheme()
 
   const { user, isLoading: authLoading } = useAuth()
 
@@ -1582,118 +1570,6 @@ const ViewProjectContent = () => {
                           </Suspense>
                         </div>
 
-                        {isEmbedded || isMapFullscreen ? null : (
-                          <>
-                            <div className='flex-1' />
-                            <div className='pointer-events-auto mt-4 flex w-full items-center justify-between gap-2'>
-                              <Dropdown
-                                items={whitelist}
-                                buttonClassName='relative rounded-md border border-transparent bg-gray-50 p-2 hover:border-gray-300 hover:bg-white focus:z-10 focus:ring-1 focus:ring-slate-900 focus:outline-hidden ring-inset dark:bg-slate-950 hover:dark:border-slate-700/80 dark:hover:bg-slate-900 dark:focus:ring-slate-300 inline-flex items-center [&>svg]:w-4 [&>svg]:h-4 [&>svg]:mr-0 [&>svg]:ml-1 font-medium !text-sm text-slate-900 dark:text-gray-50'
-                                title={
-                                  <span className='inline-flex items-center'>
-                                    <Flag
-                                      className='mr-2 rounded-xs'
-                                      country={languageFlag[language]}
-                                      size={16}
-                                      alt={languages[language]}
-                                    />
-                                    {languages[language]}
-                                  </span>
-                                }
-                                labelExtractor={(lng: string) => (
-                                  <div className='flex items-center'>
-                                    <Flag
-                                      className='mr-2 rounded-xs'
-                                      country={languageFlag[lng]}
-                                      size={16}
-                                      alt={languageFlag[lng]}
-                                    />
-                                    {languages[lng]}
-                                  </div>
-                                )}
-                                onSelect={(lng: string) => {
-                                  changeLanguage(lng)
-                                }}
-                                headless
-                              />
-                              <div className='flex items-center gap-2'>
-                                <Button
-                                  variant='icon'
-                                  onClick={() => setIsHotkeysHelpOpened(true)}
-                                  aria-label={t('modals.shortcuts.title')}
-                                >
-                                  <KeyboardIcon className='size-6 text-slate-700 dark:text-gray-200' />
-                                </Button>
-                                <Dropdown
-                                  title={
-                                    <span className='flex items-center justify-center'>
-                                      <span className='sr-only'>
-                                        {t('header.switchTheme')}
-                                      </span>
-                                      {theme === 'dark' ? (
-                                        <SunIcon
-                                          className='h-6 w-6 text-gray-200'
-                                          aria-hidden='true'
-                                        />
-                                      ) : (
-                                        <MoonIcon
-                                          className='h-6 w-6 text-slate-700'
-                                          aria-hidden='true'
-                                        />
-                                      )}
-                                    </span>
-                                  }
-                                  items={[
-                                    {
-                                      key: 'light',
-                                      label: t('header.light'),
-                                      icon: SunIcon,
-                                    },
-                                    {
-                                      key: 'dark',
-                                      label: t('header.dark'),
-                                      icon: MoonIcon,
-                                    },
-                                  ]}
-                                  keyExtractor={(item) => item.key}
-                                  labelExtractor={(item) => (
-                                    <div
-                                      className={cx(
-                                        'flex w-full items-center',
-                                        {
-                                          'light:text-indigo-600':
-                                            item.key === 'light',
-                                          'dark:text-indigo-400':
-                                            item.key === 'dark',
-                                        },
-                                      )}
-                                    >
-                                      <item.icon
-                                        className={cx('mr-2 h-5 w-5', {
-                                          'dark:text-gray-300':
-                                            item.key === 'light',
-                                          'light:text-gray-400':
-                                            item.key === 'dark',
-                                        })}
-                                        aria-hidden='true'
-                                      />
-                                      {item.label}
-                                    </div>
-                                  )}
-                                  onSelect={(item) =>
-                                    setTheme(item.key as 'light' | 'dark')
-                                  }
-                                  className='flex'
-                                  chevron={null}
-                                  headless
-                                  buttonClassName='relative rounded-md border border-transparent bg-gray-50 p-2 md:px-2 hover:border-gray-300 hover:bg-white focus:z-10 focus:ring-1 focus:ring-slate-900 focus:outline-hidden ring-inset dark:bg-slate-950 hover:dark:border-slate-700/80 dark:hover:bg-slate-900 dark:focus:ring-slate-300'
-                                  menuItemsClassName='top-5'
-                                  selectItemClassName='font-semibold'
-                                />
-                              </div>
-                            </div>
-                          </>
-                        )}
                       </div>
                     </div>
                   </div>
