@@ -15,7 +15,8 @@ Stackport .env additions/changes:
 - OIDC_DISCOVERY_URL=https://identity.mattediworks.com/.well-known/openid-configuration
 - OIDC_ENABLED=true enables the MW Identity button on sign-in and sign-up.
 - OIDC_ALLOW_PROVISIONING=true lets any account eligible in the MW Identity application sign in and get an analytics profile. Eligibility is controlled in MW Identity.
-- ADMIN_USER_IDS and/or ADMIN_OIDC_SUBJECTS (comma-separated): administrators. Only they can create projects, share projects, search users and receive transferred projects. Other users see only projects shared with them and skip onboarding. Subjects are mapped to user IDs with OIDC_ISSUER.
+- Administrators follow the MW Identity account role. The `profile` scope releases `mw_role`; an account with `mw_role=admin` is an administrator here. Only administrators can create projects, share projects, manage groups, search users and receive transferred projects. Other users see only projects shared with them (directly or through a group) and skip onboarding. The role is recorded at each sign-in, so a promotion or demotion takes effect the next time that user signs in. A root operator sets it in MW Identity with `setSubjectState` and a `role`.
+- ADMIN_USER_IDS and/or ADMIN_OIDC_SUBJECTS (comma-separated, optional): break-glass administrators that do not depend on the MW Identity role. Leave empty normally.
 - OIDC_ALLOW_UNVERIFIED_EMAIL=true permits first-time sign-in without a verified email when provisioning is enabled. It defaults to false.
 - OIDC_ONLY_AUTH=false keeps local password sign-in available for existing local accounts. With `true`, the login page offers only MattediWorks sign-in, signup redirects to login, and the API disables password sign-in and registration. Confirm operator access through MW Identity before enabling that mode.
 - OIDC_CLIENT_ID and OIDC_CLIENT_SECRET: actual confidential credentials.

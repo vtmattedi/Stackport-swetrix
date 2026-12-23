@@ -59,8 +59,8 @@ export class ProjectGroupController {
     private readonly userService: UserService,
   ) {}
 
-  private requireAdmin(userId: string) {
-    if (!isAdminUser(userId)) {
+  private async requireAdmin(userId: string) {
+    if (!(await isAdminUser(userId))) {
       throw new ForbiddenException('Only administrators can manage groups')
     }
   }
@@ -75,13 +75,13 @@ export class ProjectGroupController {
   /** Administrators see every group; everyone else sees their own. */
   @Get('/')
   async list(@CurrentUserId() userId: string) {
-    if (isAdminUser(userId)) return this.groups.listAll()
+    if (await isAdminUser(userId)) return this.groups.listAll()
     return this.groups.listForUser(userId)
   }
 
   @Post('/')
   async create(@CurrentUserId() userId: string, @Body('name') name: string) {
-    this.requireAdmin(userId)
+    await this.requireAdmin(userId)
     const id = randomUUID()
     await this.groups.create(id, cleanName(name))
     return { id }
@@ -94,7 +94,7 @@ export class ProjectGroupController {
     @Param('id') id: string,
     @Body('name') name: string,
   ) {
-    this.requireAdmin(userId)
+    await this.requireAdmin(userId)
     await this.requireGroup(id)
     await this.groups.rename(id, cleanName(name))
   }
@@ -102,7 +102,7 @@ export class ProjectGroupController {
   @Delete('/:id')
   @HttpCode(204)
   async remove(@CurrentUserId() userId: string, @Param('id') id: string) {
-    this.requireAdmin(userId)
+    await this.requireAdmin(userId)
     await this.requireGroup(id)
     await this.groups.remove(id)
   }
@@ -113,7 +113,7 @@ export class ProjectGroupController {
     @Param('id') id: string,
     @Body() body: { userId: string; role: GroupRole },
   ) {
-    this.requireAdmin(userId)
+    await this.requireAdmin(userId)
     await this.requireGroup(id)
     const role = cleanRole(body?.role)
     const user = await this.userService.findOne({ id: cleanId(body?.userId) })
@@ -134,7 +134,7 @@ export class ProjectGroupController {
     @Param('memberId') memberId: string,
     @Body('role') role: GroupRole,
   ) {
-    this.requireAdmin(userId)
+    await this.requireAdmin(userId)
     await this.requireGroup(id)
     await this.groups.setMemberRole(id, cleanId(memberId), cleanRole(role))
   }
@@ -146,7 +146,7 @@ export class ProjectGroupController {
     @Param('id') id: string,
     @Param('memberId') memberId: string,
   ) {
-    this.requireAdmin(userId)
+    await this.requireAdmin(userId)
     await this.requireGroup(id)
     await this.groups.removeMember(id, cleanId(memberId))
   }
@@ -159,7 +159,7 @@ export class ProjectGroupController {
     @Param('id') id: string,
     @Param('pid') pid: string,
   ) {
-    this.requireAdmin(userId)
+    await this.requireAdmin(userId)
     await this.requireGroup(id)
     if (!isValidPID(pid) || !(await getProjectClickhouse(pid))) {
       throw new NotFoundException('Project not found')
@@ -174,7 +174,7 @@ export class ProjectGroupController {
     @Param('id') id: string,
     @Param('pid') pid: string,
   ) {
-    this.requireAdmin(userId)
+    await this.requireAdmin(userId)
     await this.requireGroup(id)
     if (!isValidPID(pid)) throw new BadRequestException('Invalid project ID')
     await this.groups.unassignProject(pid)

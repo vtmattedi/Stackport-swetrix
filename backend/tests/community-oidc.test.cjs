@@ -29,6 +29,7 @@ const accessToken = 'provider-access-token'
 const digest = (value) => createHash('sha256').update(value).digest()
 const sessions = new Map()
 const users = new Map()
+const roles = new Map()
 const redis = {
   async set(key, value, _unit, _expiry, condition) {
     if (condition === 'NX' && sessions.has(key)) return null
@@ -93,6 +94,9 @@ test('MW Identity completes Code + PKCE and reuses the local subject account', a
         users.set(id, user)
         return user
       },
+      async setMwRole(userId, role) {
+        roles.set(userId, role)
+      },
       omitSensitiveData(user) {
         return user
       },
@@ -119,6 +123,7 @@ test('MW Identity completes Code + PKCE and reuses the local subject account', a
   let subject = 'mw-subject'
   let email = 'Person@Example.test'
   let verified = true
+  let mwRole
   let signedNonce
   let tokenRequests = 0
   t.mock.method(globalThis, 'fetch', async (input, options) => {
@@ -158,7 +163,12 @@ test('MW Identity completes Code + PKCE and reuses the local subject account', a
       }
       case discovery.userinfo_endpoint:
         assert.equal(options.headers.Authorization, `Bearer ${accessToken}`)
-        return Response.json({ sub: subject, email, email_verified: verified })
+        return Response.json({
+          sub: subject,
+          email,
+          email_verified: verified,
+          mw_role: mwRole,
+        })
       default:
         assert.fail(`Unexpected fixture request to ${String(input)}`)
     }
@@ -199,6 +209,17 @@ test('MW Identity completes Code + PKCE and reuses the local subject account', a
   assert.equal(result.user.email, 'person@example.test')
   assert.equal(result.accessToken, `session:${result.user.id}`)
   await assert.rejects(service.authenticateOidc(state, browser), /not complete/)
+
+  // The role defaults to a normal user, follows mw_role=admin, and is
+  // refreshed (so a demotion applies) on the next sign-in.
+  assert.equal(roles.get(result.user.id), 'user')
+  mwRole = 'admin'
+  await complete(await start())
+  assert.equal(roles.get(result.user.id), 'admin')
+  mwRole = 'internal'
+  await complete(await start())
+  assert.equal(roles.get(result.user.id), 'user')
+  mwRole = undefined
 
   config.set('OIDC_ALLOW_PROVISIONING', 'false')
   email = 'updated@example.test'

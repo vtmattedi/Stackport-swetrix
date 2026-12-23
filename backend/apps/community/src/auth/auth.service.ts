@@ -68,6 +68,7 @@ interface OidcUserInfo {
   sub: string
   email?: string
   email_verified?: boolean
+  mw_role?: string
 }
 
 interface OidcDiscovery {
@@ -702,6 +703,11 @@ export class AuthService {
       config.issuer,
       idToken.sub,
       info,
+    )
+    // The role is released by the profile scope and refreshed at every sign-in.
+    await this.userService.setMwRole(
+      user.id,
+      info.mw_role === 'admin' ? 'admin' : 'user',
     )
     await redis.set(
       key,

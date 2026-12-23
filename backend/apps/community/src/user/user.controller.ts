@@ -86,7 +86,7 @@ export class UserController {
       uiHidden: false,
     }))
 
-    const isAdmin = isAdminUser(uid)
+    const isAdmin = await isAdminUser(uid)
 
     return {
       user: {
@@ -104,7 +104,7 @@ export class UserController {
   @ApiBearerAuth()
   @Get('/search')
   async search(@CurrentUserId() uid: string, @Query('q') q?: string) {
-    if (!isAdminUser(uid)) {
+    if (!(await isAdminUser(uid))) {
       throw new ForbiddenException('Only administrators can search users')
     }
 

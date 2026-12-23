@@ -239,6 +239,15 @@ const CLICKHOUSE_INIT_QUERIES = [
   ENGINE = MergeTree()
   PRIMARY KEY id;`,
 
+  `CREATE TABLE IF NOT EXISTS ${dbName}.user_mw_role
+  (
+    userId FixedString(36),
+    role String CODEC(ZSTD(3)),
+    updated DateTime CODEC(Delta(4), LZ4)
+  )
+  ENGINE = ReplacingMergeTree(updated)
+  ORDER BY userId;`,
+
   `CREATE TABLE IF NOT EXISTS ${dbName}.project_group
   (
     id FixedString(36),

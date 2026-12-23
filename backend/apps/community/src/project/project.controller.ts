@@ -432,7 +432,7 @@ export class ProjectController {
       throw new ConflictException('You cannot transfer project to yourself.')
     }
 
-    if (!isAdminUser(newAdmin.id)) {
+    if (!(await isAdminUser(newAdmin.id))) {
       throw new ForbiddenException(
         'Projects can only be transferred to administrators.',
       )
@@ -462,7 +462,7 @@ export class ProjectController {
       )
     }
 
-    if (!isAdminUser(userId)) {
+    if (!(await isAdminUser(userId))) {
       throw new ForbiddenException('Only administrators can share projects')
     }
 
@@ -568,7 +568,7 @@ export class ProjectController {
   ): Promise<Project> {
     this.logger.log({ projectDTO, userId }, 'POST /project')
 
-    if (!isAdminUser(userId)) {
+    if (!(await isAdminUser(userId))) {
       throw new ForbiddenException('Only administrators can create projects')
     }
 

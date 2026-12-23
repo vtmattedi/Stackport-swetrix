@@ -68,6 +68,22 @@ export class UserService {
     return data.length > 0
   }
 
+  /** Records the MW Identity role reported at sign-in. */
+  async setMwRole(userId: string, role: 'admin' | 'user') {
+    await clickhouse.insert({
+      table: 'user_mw_role',
+      format: 'JSONEachRow',
+      clickhouse_settings: { async_insert: 0, wait_for_async_insert: 1 },
+      values: [
+        {
+          userId,
+          role,
+          updated: new Date().toISOString().slice(0, 19).replace('T', ' '),
+        },
+      ],
+    })
+  }
+
   async search(query: string, limit = 10) {
     const { data } = await clickhouse
       .query({
