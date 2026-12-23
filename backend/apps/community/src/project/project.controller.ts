@@ -89,6 +89,8 @@ import {
   generateRandomId,
   findProjectShareClickhouse,
   findProjectSharesByProjectClickhouse,
+  getGroupIdsByProjectClickhouse,
+  getGroupedProjectIdsClickhouse,
   findProjectSharesByUserClickhouse,
   findProjectShareByUserAndProjectClickhouse,
   createProjectShareClickhouse,
@@ -146,8 +148,9 @@ export class ProjectController {
     @Query('search') search?: string,
     @Query('sort')
     sort?: 'alpha_asc' | 'alpha_desc' | 'date_asc' | 'date_desc',
+    @Query('group') group?: string,
   ): Promise<Pagination<Project> | Project[] | object> {
-    this.logger.log({ userId, take, skip, sort }, 'GET /project')
+    this.logger.log({ userId, take, skip, sort, group }, 'GET /project')
 
     // 1) Load projects owned by the user
     const chResults = await getProjectsClickhouse(userId, search, sort)
@@ -209,6 +212,20 @@ export class ProjectController {
         request.apiKeyProjectIds.includes(project.id),
       )
 
+    // Optional group filter: a group ID, or "none" for ungrouped projects.
+    // It only narrows what the user can already see.
+    if (group) {
+      if (group !== 'none' && !/^[0-9a-f-]{36}$/i.test(group)) {
+        throw new BadRequestException('The provided group is incorrect')
+      }
+      const grouped = new Set(
+        await getGroupedProjectIdsClickhouse(group === 'none' ? null : group),
+      )
+      combinedProjects = combinedProjects.filter((project) =>
+        group === 'none' ? !grouped.has(project.id) : grouped.has(project.id),
+      )
+    }
+
     // Get pinned project IDs to mark shared projects as pinned too
     const pinnedProjectIds = await getPinnedProjectsClickhouse(userId)
 
@@ -250,6 +267,8 @@ export class ProjectController {
 
     // Only fetch additional data for paginated projects
     const paginatedPids = _map(paginatedProjects, ({ id }) => id)
+
+    const groupIds = await getGroupIdsByProjectClickhouse(paginatedPids)
 
     const pidsWithData =
       await this.projectService.getPIDsWhereAnalyticsDataExists(paginatedPids)
@@ -318,6 +337,7 @@ export class ProjectController {
         isDataExists: _includes(pidsWithData, project?.id),
         isErrorDataExists: _includes(pidsWithErrorData, project?.id),
         isPinned: _includes(pinnedProjectIds, project?.id),
+        groupId: groupIds[project.id] || null,
         role,
         isLocked: false,
         isAccessConfirmed,

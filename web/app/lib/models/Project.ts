@@ -259,6 +259,7 @@ export interface Project {
   isPasswordProtected?: boolean
   isAccessConfirmed?: boolean
   organisationId?: string
+  groupId?: string | null
   organisation?: Organisation
   password?: string
   isLocked: boolean

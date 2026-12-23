@@ -53,6 +53,7 @@ import { AddProject } from './AddProject'
 import { NoProjects } from './NoProjects'
 import { PeriodSelector } from './PeriodSelector'
 import { ProjectCard } from './ProjectCard'
+import { GroupSelector } from './GroupSelector'
 import { SortSelector, SORT_OPTIONS } from './SortSelector'
 import Button from '~/ui/Button'
 import Select from '~/ui/Select'
@@ -151,6 +152,13 @@ const Dashboard = () => {
     return searchParams.get('period') || '7d'
   }, [searchParams])
 
+  const groups = loaderData.groups || []
+  const activeGroup = searchParams.get('group') || ''
+  const groupNames = useMemo(
+    () => Object.fromEntries(groups.map((group) => [group.id, group.name])),
+    [groups],
+  )
+
   const sortBy = useMemo(() => {
     const sortParam = searchParams.get('sort')
     return sortParam && Object.values(SORT_OPTIONS).includes(sortParam as any)
@@ -218,6 +226,10 @@ const Dashboard = () => {
 
   const handleSortChange = (sort: string) => {
     updateURL({ sort, page: '1' })
+  }
+
+  const handleGroupChange = (group: string) => {
+    updateURL({ group, page: '1' })
   }
 
   const handleViewModeChange = (mode: 'grid' | 'list') => {
@@ -494,6 +506,14 @@ const Dashboard = () => {
                   setActiveSort={handleSortChange}
                   isLoading={isLoading}
                 />
+                {groups.length > 0 ? (
+                  <GroupSelector
+                    groups={groups}
+                    activeGroup={activeGroup}
+                    setActiveGroup={handleGroupChange}
+                    isLoading={isLoading}
+                  />
+                ) : null}
                 <div className='hidden lg:block'>
                   {viewMode === DASHBOARD_VIEW.GRID ? (
                     <Button
@@ -570,6 +590,9 @@ const Dashboard = () => {
                     >
                       <ProjectCard
                         project={project}
+                        groupName={
+                          project.groupId ? groupNames[project.groupId] : undefined
+                        }
                         live={
                           liveStats[project.id] ??
                           (_isEmpty(liveStats) ? null : 'N/A')

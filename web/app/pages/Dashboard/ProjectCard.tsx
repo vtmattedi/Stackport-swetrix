@@ -63,6 +63,7 @@ interface ProjectCardProps {
   live?: string | number | null
   overallStats?: OverallObject
   project: Project
+  groupName?: string
   activePeriod: string
   viewMode: 'grid' | 'list'
   refetchProjects: () => void
@@ -168,6 +169,7 @@ const MiniCard = ({
 export const ProjectCard = ({
   live,
   project,
+  groupName,
   overallStats,
   activePeriod,
   viewMode,
@@ -308,6 +310,10 @@ export const ProjectCard = ({
       list.push({ colour: 'sky', label: organisation.name })
     }
 
+    if (groupName) {
+      list.push({ colour: 'sky', label: groupName })
+    }
+
     if (project.role !== 'owner' && shareId) {
       list.push({ colour: 'indigo', label: t('dashboard.shared') })
     }
@@ -340,6 +346,7 @@ export const ProjectCard = ({
     isTransferring,
     isPublic,
     organisation,
+    groupName,
     share,
     project.isAccessConfirmed,
     project.role,

@@ -552,6 +552,45 @@ const findProjectShareClickhouse = async (
   }
 }
 
+const getGroupIdsByProjectClickhouse = async (
+  projectIds: string[],
+): Promise<Record<string, string>> => {
+  if (_isEmpty(projectIds)) return {}
+  try {
+    const { data } = await clickhouse
+      .query({
+        query: `SELECT projectId, groupId FROM project_group_project
+                WHERE projectId IN {projectIds:Array(String)}`,
+        query_params: { projectIds },
+      })
+      .then((resultSet) =>
+        resultSet.json<{ projectId: string; groupId: string }>(),
+      )
+    return Object.fromEntries(data.map((row) => [row.projectId, row.groupId]))
+  } catch {
+    return {}
+  }
+}
+
+/** Project IDs in one group, or in any group when groupId is null. */
+const getGroupedProjectIdsClickhouse = async (
+  groupId: string | null,
+): Promise<string[]> => {
+  try {
+    const { data } = await clickhouse
+      .query({
+        query: groupId
+          ? 'SELECT projectId FROM project_group_project WHERE groupId = {groupId:FixedString(36)}'
+          : 'SELECT projectId FROM project_group_project',
+        query_params: groupId ? { groupId } : {},
+      })
+      .then((resultSet) => resultSet.json<{ projectId: string }>())
+    return data.map((row) => row.projectId)
+  } catch {
+    return []
+  }
+}
+
 const findProjectSharesByProjectClickhouse = async (
   projectId: string,
 ): Promise<ClickhouseProjectShareWithUser[]> => {
@@ -1447,6 +1486,8 @@ export {
   // shares
   findProjectShareClickhouse,
   findProjectSharesByProjectClickhouse,
+  getGroupIdsByProjectClickhouse,
+  getGroupedProjectIdsClickhouse,
   findProjectSharesByUserClickhouse,
   findProjectShareByUserAndProjectClickhouse,
   createProjectShareClickhouse,

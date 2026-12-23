@@ -10,6 +10,7 @@ import type { SitemapFunction } from 'remix-sitemap'
 import { getAuthenticatedUser, serverFetch } from '~/api/api.server'
 import { getOgImageUrl, isSelfhosted } from '~/lib/constants'
 import { Project } from '~/lib/models/Project'
+import { MemberGroup, ProjectGroup } from '~/lib/models/ProjectGroup'
 import Dashboard from '~/pages/Dashboard'
 import { getDescription, getPreviewImage, getTitle } from '~/utils/seo'
 import {
@@ -45,6 +46,7 @@ export interface DashboardLoaderData {
     total: number
     page_total: number
   } | null
+  groups: { id: string; name: string }[]
 }
 
 export interface DashboardActionData {
@@ -245,6 +247,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const search = url.searchParams.get('search') || ''
   const period = url.searchParams.get('period') || '7d'
   const sort = url.searchParams.get('sort') || 'alpha_asc'
+  const group = url.searchParams.get('group') || ''
 
   const skip = (page - 1) * pageSize
 
@@ -260,15 +263,24 @@ export async function loader({ request }: LoaderFunctionArgs) {
     page_total: number
   }>(
     request,
-    `/project?take=${pageSize}&skip=${skip}&search=${search}&period=${period}&sort=${sort}`,
+    `/project?take=${pageSize}&skip=${skip}&search=${search}&period=${period}&sort=${sort}&group=${encodeURIComponent(group)}`,
+  )
+  const groupsResult = await serverFetch<(ProjectGroup | MemberGroup)[]>(
+    request,
+    'project-group',
   )
 
   const loaderData: DashboardLoaderData = {
     viewMode,
     projects: projectsResult.data,
+    groups: (groupsResult.data || []).map(({ id, name }) => ({ id, name })),
   }
 
-  const allCookies = [...authCookies, ...projectsResult.cookies]
+  const allCookies = [
+    ...authCookies,
+    ...projectsResult.cookies,
+    ...groupsResult.cookies,
+  ]
 
   if (allCookies.length > 0) {
     return data(loaderData, {
