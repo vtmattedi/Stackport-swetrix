@@ -94,7 +94,7 @@ const PublicShell = () => {
               ),
             )}
           </nav>
-          {isSelfhosted ? <MwDeploymentNotice className='max-w-xl' /> : null}
+          {isSelfhosted ? <MwDeploymentNotice className='max-w-xl text-gray-700 dark:text-gray-200' /> : null}
           <p className='text-xs text-gray-500 dark:text-gray-400'>
             {`© 2021-${year} ${t('footer.copy')}`}
           </p>
