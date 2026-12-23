@@ -3952,6 +3952,7 @@
     "projects": "Projects",
     "noProjects": "No projects in this group.",
     "searchUsers": "Find a user by email",
+    "noUsersFound": "No matching user. They must sign in to MW Analytics once before they can be added.",
     "addProject": "Add a project…",
     "moveHint": "moves from its current group",
     "confirmDelete": "Delete the group \"{{name}}\"? Its projects stay, but members lose access through it.",

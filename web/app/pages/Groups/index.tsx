@@ -1,5 +1,5 @@
 import _map from 'lodash/map'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFetcher, useLoaderData } from 'react-router'
 import { toast } from 'sonner'
@@ -37,22 +37,30 @@ const UserPicker = ({
   const { t } = useTranslation('common')
   const fetcher = useFetcher<GroupsActionData>()
   const [query, setQuery] = useState('')
+  // The query the latest response answers, so an empty result is only
+  // reported for what is typed now and not for an earlier search.
+  const searched = useRef('')
 
   useEffect(() => {
     const value = query.trim()
     if (value.length < 2) return
-    const timer = setTimeout(
-      () =>
-        fetcher.submit(
-          { intent: 'search-users', q: value },
-          { method: 'POST', action: '/groups' },
-        ),
-      250,
-    )
+    const timer = setTimeout(() => {
+      searched.current = value
+      fetcher.submit(
+        { intent: 'search-users', q: value },
+        { method: 'POST', action: '/groups' },
+      )
+    }, 250)
     return () => clearTimeout(timer)
   }, [query]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const results = query.trim().length >= 2 ? fetcher.data?.users || [] : []
+  const value = query.trim()
+  const results = value.length >= 2 ? fetcher.data?.users || [] : []
+  const finished =
+    value.length >= 2 &&
+    fetcher.state === 'idle' &&
+    fetcher.data?.intent === 'search-users' &&
+    searched.current === value
 
   return (
     <div>
@@ -81,6 +89,10 @@ const UserPicker = ({
             </li>
           ))}
         </ul>
+      ) : finished ? (
+        <p className='mt-1 text-sm text-gray-500 dark:text-gray-400'>
+          {fetcher.data?.error || t('groups.noUsersFound')}
+        </p>
       ) : null}
     </div>
   )

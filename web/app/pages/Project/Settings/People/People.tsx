@@ -562,6 +562,13 @@ const People = ({ project }: PeopleProps) => {
                   </li>
                 ))}
               </ul>
+            ) : !form.userId &&
+              searchFetcher.state === 'idle' &&
+              searchFetcher.data?.intent === 'search-users' &&
+              userQuery.trim().length >= 2 ? (
+              <p className='mt-1 text-sm text-gray-500 dark:text-gray-400'>
+                {t('groups.noUsersFound')}
+              </p>
             ) : null}
             <RadioCardGroup<'admin' | 'viewer'>
               name='role'
