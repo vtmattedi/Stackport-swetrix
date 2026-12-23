@@ -85,6 +85,7 @@ export class ProjectGroupService {
       table: 'project_group',
       format: 'JSONEachRow',
       values: [{ id, name, created: now(), updated: now() }],
+      clickhouse_settings: { async_insert: 0, wait_for_async_insert: 1 },
     })
   }
 
@@ -127,6 +128,7 @@ export class ProjectGroupService {
       table: 'project_group_member',
       format: 'JSONEachRow',
       values: [{ id, groupId, userId, role, created: now(), updated: now() }],
+      clickhouse_settings: { async_insert: 0, wait_for_async_insert: 1 },
     })
   }
 
@@ -153,6 +155,7 @@ export class ProjectGroupService {
       table: 'project_group_project',
       format: 'JSONEachRow',
       values: [{ groupId, projectId, created: now() }],
+      clickhouse_settings: { async_insert: 0, wait_for_async_insert: 1 },
     })
   }
 

@@ -753,6 +753,8 @@ const createProjectShareClickhouse = async (share: {
         updated: now,
       },
     ],
+    // Written immediately so the list that reloads after a share sees it.
+    clickhouse_settings: { async_insert: 0, wait_for_async_insert: 1 },
   })
 }
 
