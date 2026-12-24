@@ -16,6 +16,8 @@ import { getDescription, getPreviewImage, getTitle } from '~/utils/seo'
 import {
   redirectIfNotAuthenticated,
   createHeadersWithCookies,
+  clearOAuthReturnCookie,
+  readOAuthReturn,
 } from '~/utils/session.server'
 import { isValidHttpUrl } from '~/utils/url'
 
@@ -239,6 +241,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
       })
     }
     return redirect('/subscribe')
+  }
+
+  // A connector sent the user here to sign in: continue to its consent page.
+  const oauthReturn = readOAuthReturn(request)
+  if (oauthReturn) {
+    return redirect(oauthReturn, {
+      headers: createHeadersWithCookies([
+        ...authCookies,
+        clearOAuthReturnCookie(),
+      ]),
+    })
   }
 
   const url = new URL(request.url)

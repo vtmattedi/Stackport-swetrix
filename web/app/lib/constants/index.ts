@@ -452,6 +452,7 @@ const UNLOCALISED_PATH_PATTERNS: RegExp[] = [
   /^\/(privacy|imprint|security|dpa|cookie-policy|terms|data-policy|how-to-measure-core-web-vitals)(\/|$)/,
   /^\/api(\/|$)/,
   /^\/backend(\/|$)/,
+  /^\/oauth(\/|$)/,
   /^\/_internal_data/,
   /^\/sitemap[^/]*\.xml$/,
   /^\/robots\.txt$/,

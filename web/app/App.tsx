@@ -43,6 +43,16 @@ const App = () => {
   }
 
   const isOnboardingPage = pathname === routesPath.onboarding
+
+  // The OAuth consent page is a focused dialog: no sidebar, header or footer.
+  if (pathname === '/oauth/consent') {
+    return (
+      <>
+        <Outlet />
+        {toaster}
+      </>
+    )
+  }
   const isProjectViewPage =
     _startsWith(pathname, '/projects/') &&
     !_endsWith(pathname, '/new') &&

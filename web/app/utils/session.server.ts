@@ -242,3 +242,30 @@ export function createProjectPasswordCookie(
     },
   )
 }
+
+const OAUTH_RETURN_COOKIE = 'oauth_return'
+// Only the consent page may be returned to, never an arbitrary address.
+const OAUTH_RETURN_PATTERN = /^\/oauth\/consent\?request=[A-Za-z0-9_-]{16,64}$/
+
+/** Remembers an OAuth consent page across sign-in. */
+export function createOAuthReturnCookie(path: string): string {
+  return buildCookieHeader(OAUTH_RETURN_COOKIE, path, { maxAge: 15 * 60 })
+}
+
+export function clearOAuthReturnCookie(): string {
+  return `${OAUTH_RETURN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
+}
+
+/** The consent page the user was sent to sign in for, if the cookie is valid. */
+export function readOAuthReturn(request: Request): string | null {
+  const match = request.headers
+    .get('Cookie')
+    ?.match(new RegExp(`(?:^|; )${OAUTH_RETURN_COOKIE}=([^;]*)`))
+  if (!match) return null
+  try {
+    const path = decodeURIComponent(match[1])
+    return OAUTH_RETURN_PATTERN.test(path) ? path : null
+  } catch {
+    return null
+  }
+}

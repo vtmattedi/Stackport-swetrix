@@ -1,4 +1,5 @@
 import ApiKeys from '~/components/ApiKeys/ApiKeys'
+import ConnectedApps from '~/components/ConnectedApps/ConnectedApps'
 import cx from 'clsx'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
@@ -1610,6 +1611,8 @@ const UserSettings = () => {
                 <section id='api-keys' className='[&+&]:mt-8'>
                   <ApiKeys />
                 </section>
+
+                {isSelfhosted ? <ConnectedApps /> : null}
 
                 {isSelfhosted ? (
                   <>

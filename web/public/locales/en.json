@@ -3980,5 +3980,76 @@
   "about": {
     "title": "About",
     "link": "About"
+  },
+  "oauth": {
+    "title": "Connect {{app}} to MW Analytics",
+    "from": "This app will return you to {{host}}. Only continue if you started this connection.",
+    "permissions": "What can it do?",
+    "preset": {
+      "read": {
+        "title": "Read analytics",
+        "desc": "View projects, traffic, events, errors, goals, funnels and groups. It cannot change anything."
+      },
+      "write": {
+        "title": "Write data",
+        "desc": "Add annotations and save funnels in projects you can edit."
+      },
+      "manage": {
+        "title": "Manage projects and groups",
+        "desc": "Create projects, and create, rename or delete groups, members and assignments. Administrators only."
+      }
+    },
+    "customise": "Customise permissions",
+    "hideCustomise": "Hide details",
+    "area": {
+      "analytics": "Analytics",
+      "events": "Custom events",
+      "errors": "Errors",
+      "goals": "Goals",
+      "flags": "Feature flags",
+      "projects": "Projects",
+      "funnels": "Funnels",
+      "annotations": "Annotations",
+      "groups": "Groups"
+    },
+    "read": "Read",
+    "write": "Write",
+    "access": "Which projects?",
+    "accessAll": "All projects I can access",
+    "accessGroup": "Only a group",
+    "accessProjects": "Only selected projects",
+    "chooseGroup": "Choose a group",
+    "accountWide": "Managing projects and groups applies to the whole account, so access cannot be limited.",
+    "revokeHint": "You can disconnect this app at any time in Account settings.",
+    "allow": "Allow",
+    "deny": "Deny",
+    "error": {
+      "invalid": {
+        "title": "This link is not valid",
+        "text": "Start the connection again from the app."
+      },
+      "expired": {
+        "title": "This request has expired",
+        "text": "Start the connection again from the app."
+      },
+      "failed": {
+        "title": "Something went wrong",
+        "text": "The request could not be completed. Start again from the app."
+      }
+    },
+    "connections": {
+      "title": "Connected apps",
+      "desc": "Apps you allowed to use your MW Analytics data, for example an AI assistant.",
+      "none": "No apps are connected.",
+      "disconnect": "Disconnect",
+      "confirm": "Disconnect {{app}}? It will lose access immediately.",
+      "disconnected": "App disconnected",
+      "since": "Connected {{date}}",
+      "restriction": {
+        "all": "All projects",
+        "group": "One group",
+        "projects": "Selected projects"
+      }
+    }
   }
 }
