@@ -11,6 +11,7 @@ import { useFetcher } from 'react-router'
 import type { ShellProjectsData } from '~/routes/api.shell-projects'
 import { Link } from '~/ui/Link'
 import { cn } from '~/utils/generic'
+import { getFaviconHost, getFaviconUrl } from '~/utils/referrers'
 import routes from '~/utils/routes'
 
 const NO_GROUP = '__none__'
@@ -46,10 +47,14 @@ const ProjectSwitcher = ({
       .map(([key, projects]) => ({
         key,
         title: key === NO_GROUP ? null : names.get(key) || '',
+        ungrouped: key === NO_GROUP,
         projects,
       }))
       .sort((a, b) => (a.title || '\uffff').localeCompare(b.title || '\uffff'))
   }, [fetcher.data, query])
+
+  // Without a heading, ungrouped projects would read as members of the group above.
+  const hasGroups = sections.some((section) => !section.ungrouped)
 
   return (
     <Popover className='relative w-full'>
@@ -87,9 +92,9 @@ const ProjectSwitcher = ({
               ) : (
                 sections.map((section) => (
                   <div key={section.key} className='mb-1'>
-                    {section.title ? (
+                    {section.title || (hasGroups && section.ungrouped) ? (
                       <p className='px-2 pt-1 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400'>
-                        {section.title}
+                        {section.title || t('dashboard.noGroup')}
                       </p>
                     ) : null}
                     {section.projects.map((project) => (
@@ -97,9 +102,10 @@ const ProjectSwitcher = ({
                         key={project.id}
                         to={routes.project.replace(':id', project.id)}
                         onClick={() => close()}
-                        className='block truncate rounded-md px-2 py-1.5 text-sm text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-slate-900'
+                        className='flex items-center justify-start gap-2 truncate rounded-md px-2 py-1.5 text-left text-sm text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-slate-900'
                       >
-                        {project.name}
+                        <ProjectFavicon websiteUrl={project.websiteUrl} />
+                        <span className='truncate'>{project.name}</span>
                       </Link>
                     ))}
                   </div>
@@ -110,6 +116,22 @@ const ProjectSwitcher = ({
         </SwitcherBody>
       )}
     </Popover>
+  )
+}
+
+const ProjectFavicon = ({ websiteUrl }: { websiteUrl: string | null }) => {
+  const host = getFaviconHost(websiteUrl)
+
+  return host ? (
+    <img
+      className='size-4 shrink-0 rounded-sm'
+      src={getFaviconUrl(host)}
+      loading='lazy'
+      alt=''
+      aria-hidden='true'
+    />
+  ) : (
+    <span className='size-4 shrink-0' aria-hidden='true' />
   )
 }
 

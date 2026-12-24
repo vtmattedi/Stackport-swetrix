@@ -9,7 +9,12 @@ import {
 } from '~/utils/session.server'
 
 export interface ShellProjectsData {
-  projects: { id: string; name: string; groupId: string | null }[]
+  projects: {
+    id: string
+    name: string
+    groupId: string | null
+    websiteUrl: string | null
+  }[]
   groups: { id: string; name: string }[]
 }
 
@@ -31,7 +36,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return data<ShellProjectsData>(
     {
       projects: (projects.data?.results || []).map(
-        ({ id, name, groupId }) => ({ id, name, groupId: groupId || null }),
+        ({ id, name, groupId, websiteUrl }) => ({
+          id,
+          name,
+          groupId: groupId || null,
+          websiteUrl: websiteUrl || null,
+        }),
       ),
       groups: (groups.data || []).map(({ id, name }) => ({ id, name })),
     },
