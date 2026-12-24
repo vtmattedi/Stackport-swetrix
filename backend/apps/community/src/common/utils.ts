@@ -58,6 +58,7 @@ interface ClickhouseProjectShareWithProject {
   created: string
   updated: string
   projectId: string
+  projectWebsiteUrl?: string | null
   projectName: string
   projectOrigins: string
   projectIpBlacklist: string
@@ -662,7 +663,8 @@ const findProjectSharesByUserClickhouse = async (
             p.public AS projectPublic,
             p.isPasswordProtected AS projectIsPasswordProtected,
             p.botsProtectionLevel AS projectBotsProtectionLevel,
-            p.created AS projectCreated
+            p.created AS projectCreated,
+            p.websiteUrl AS projectWebsiteUrl
           FROM project_share ps
           LEFT JOIN project p ON ps.projectId = p.id
           WHERE ps.userId = {userId:FixedString(36)}
@@ -685,7 +687,8 @@ const findProjectSharesByUserClickhouse = async (
             p.public AS projectPublic,
             p.isPasswordProtected AS projectIsPasswordProtected,
             p.botsProtectionLevel AS projectBotsProtectionLevel,
-            p.created AS projectCreated
+            p.created AS projectCreated,
+            p.websiteUrl AS projectWebsiteUrl
           FROM project_group_member gm
           INNER JOIN project_group_project gp ON gp.groupId = gm.groupId
           INNER JOIN project p ON gp.projectId = p.id

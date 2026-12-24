@@ -1,5 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common'
 import { clickhouse } from '../common/integrations/clickhouse'
+import { isAdminUser } from '../common/admin'
 import { redis } from '../common/constants'
 import { UserService } from '../user/user.service'
 import { ApiKeyRecord } from './api-key.types'
@@ -127,6 +128,35 @@ export class ApiKeyStore {
       'SELECT id, name FROM project WHERE adminId = {userId:String} ORDER BY name',
       { userId },
     )
+  }
+  /** Everything the user can open: owned, shared with them, or through a group. */
+  async accessibleProjects(
+    userId: string,
+  ): Promise<{ id: string; name: string }[]> {
+    return this.query(
+      `SELECT id, name FROM project WHERE id IN (
+        SELECT id FROM project WHERE adminId = {userId:String}
+        UNION DISTINCT SELECT projectId FROM project_share WHERE userId = {userId:String} AND confirmed = 1
+        UNION DISTINCT SELECT gp.projectId FROM project_group_member gm
+          INNER JOIN project_group_project gp ON gp.groupId = gm.groupId WHERE gm.userId = {userId:String}
+      ) ORDER BY name`,
+      { userId },
+    )
+  }
+  /** Groups the user may see: all of them for an administrator, otherwise their own. */
+  async groupsOf(userId: string): Promise<string[]> {
+    const rows = await this.query(
+      `SELECT id FROM project_group WHERE {admin:UInt8} = 1 OR id IN (SELECT groupId FROM project_group_member WHERE userId = {userId:String})`,
+      { userId, admin: (await isAdminUser(userId)) ? 1 : 0 },
+    )
+    return rows.map((row: { id: string }) => row.id)
+  }
+  async groupProjectIds(groupId: string): Promise<string[]> {
+    const rows = await this.query(
+      'SELECT projectId FROM project_group_project WHERE groupId = {groupId:String}',
+      { groupId },
+    )
+    return rows.map((row: { projectId: string }) => row.projectId)
   }
   async projectUsers(
     projectId: string,

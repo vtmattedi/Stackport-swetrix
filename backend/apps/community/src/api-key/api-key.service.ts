@@ -6,7 +6,9 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common'
+import { ModuleRef } from '@nestjs/core'
 import { randomUUID } from 'crypto'
+import { OAuthService } from '../oauth/oauth.service'
 import { ApiKeyStore } from './api-key.store'
 import { ApiKeyRecord, API_KEY_SCOPES } from './api-key.types'
 import { SaveApiKeyDto } from './api-key.dto'
@@ -19,11 +21,33 @@ import {
 
 @Injectable()
 export class ApiKeyService {
-  constructor(readonly store: ApiKeyStore) {}
+  constructor(
+    readonly store: ApiKeyStore,
+    private readonly moduleRef: ModuleRef,
+  ) {}
+
+  // Resolved lazily: the OAuth module depends on this one.
+  private get oauth(): OAuthService | undefined {
+    return this.moduleRef.get(OAuthService, { strict: false })
+  }
 
   async authenticate(secret: string) {
     if (typeof secret !== 'string' || secret.length > 100)
       throw new UnauthorizedException()
+    // OAuth access tokens are checked by the OAuth service's own tables.
+    if (secret.startsWith('swo_')) {
+      const token = await this.oauth?.authenticate(secret)
+      const user = token && (await this.store.userById(token.userId))
+      if (!user) throw new UnauthorizedException()
+      return {
+        ...user,
+        apiKey: undefined,
+        password: undefined,
+        twoFactorAuthenticationSecret: undefined,
+        twoFactorRecoveryCode: undefined,
+        apiKeyAccess: token.principal,
+      }
+    }
     const record = await this.store.findByHash(hashApiKey(secret))
     const user = record
       ? await this.store.userById(record.userId)

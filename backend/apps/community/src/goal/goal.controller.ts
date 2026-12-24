@@ -114,7 +114,7 @@ type TimeToConvertMetric = {
   p75: number | null
 }
 
-@Controller('goal')
+@Controller(['goal', 'v1/goal'])
 export class GoalController {
   constructor(
     private readonly goalService: GoalService,

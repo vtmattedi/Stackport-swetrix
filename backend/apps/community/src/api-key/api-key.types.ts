@@ -8,6 +8,7 @@ export const API_KEY_SCOPES = {
   replays: ['read', 'write'],
   goals: ['read'],
   flags: ['read'],
+  groups: ['read', 'write'],
 } as const
 
 export type ApiKeyScope = `${keyof typeof API_KEY_SCOPES}:${'read' | 'write'}`
@@ -28,7 +29,10 @@ export interface ApiKeyRecord {
 export type ApiKeyPrincipal = Pick<
   ApiKeyRecord,
   'id' | 'scopes' | 'projectIds' | 'allProjects' | 'unrestricted'
->
+> & {
+  /** An OAuth access token: its projects are everything the user can see, not only what they own. */
+  oauth?: boolean
+}
 export const API_KEY_ACCESS = 'apiKeyAccess'
 export interface ApiKeyPolicy {
   scope: ApiKeyScope

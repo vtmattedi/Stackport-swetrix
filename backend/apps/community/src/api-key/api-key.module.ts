@@ -10,6 +10,6 @@ import { ApiKeyGuard } from './api-key.guard'
   imports: [forwardRef(() => UserModule)],
   providers: [ApiKeyService, ApiKeyStore, ApiKeyGuard],
   controllers: [ApiKeyController],
-  exports: [ApiKeyService, ApiKeyGuard],
+  exports: [ApiKeyService, ApiKeyGuard, ApiKeyStore],
 })
 export class ApiKeyModule {}

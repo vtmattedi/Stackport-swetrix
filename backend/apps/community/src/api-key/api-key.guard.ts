@@ -71,7 +71,10 @@ export class ApiKeyGuard implements CanActivate {
         )
       return true
     }
-    const owned = await this.keys.store.ownedProjects(request.user.id)
+    // An OAuth grant covers what the user can open, not only what they own.
+    const owned = key.oauth
+      ? await this.keys.store.accessibleProjects(request.user.id)
+      : await this.keys.store.ownedProjects(request.user.id)
     const allowed = owned
       .filter(
         (project) => key.allProjects || key.projectIds.includes(project.id),

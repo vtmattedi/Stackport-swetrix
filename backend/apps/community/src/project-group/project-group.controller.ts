@@ -17,6 +17,7 @@ import { randomUUID } from 'crypto'
 import { isAdminUser } from '../common/admin'
 import { isValidPID } from '../common/constants'
 import { getProjectClickhouse } from '../common/utils'
+import { ApiKeyAccess } from '../api-key/api-key-access.decorator'
 import { Auth } from '../auth/decorators'
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator'
 import { UserService } from '../user/user.service'
@@ -50,8 +51,8 @@ const cleanId = (value: string): string => {
 }
 
 @ApiTags('Project groups')
-@Controller('project-group')
-@Auth()
+@Controller(['project-group', 'v1/project-group'])
+@Auth(true)
 @ApiBearerAuth()
 export class ProjectGroupController {
   constructor(
@@ -74,12 +75,14 @@ export class ProjectGroupController {
 
   /** Administrators see every group; everyone else sees their own. */
   @Get('/')
+  @ApiKeyAccess('groups:read', 'account')
   async list(@CurrentUserId() userId: string) {
     if (await isAdminUser(userId)) return this.groups.listAll()
     return this.groups.listForUser(userId)
   }
 
   @Post('/')
+  @ApiKeyAccess('groups:write', 'account')
   async create(@CurrentUserId() userId: string, @Body('name') name: string) {
     await this.requireAdmin(userId)
     const id = randomUUID()
@@ -88,6 +91,7 @@ export class ProjectGroupController {
   }
 
   @Put('/:id')
+  @ApiKeyAccess('groups:write', 'account')
   @HttpCode(204)
   async rename(
     @CurrentUserId() userId: string,
@@ -100,6 +104,7 @@ export class ProjectGroupController {
   }
 
   @Delete('/:id')
+  @ApiKeyAccess('groups:write', 'account')
   @HttpCode(204)
   async remove(@CurrentUserId() userId: string, @Param('id') id: string) {
     await this.requireAdmin(userId)
@@ -108,15 +113,20 @@ export class ProjectGroupController {
   }
 
   @Post('/:id/members')
+  @ApiKeyAccess('groups:write', 'account')
   async addMember(
     @CurrentUserId() userId: string,
     @Param('id') id: string,
-    @Body() body: { userId: string; role: GroupRole },
+    @Body() body: { userId?: string; email?: string; role: GroupRole },
   ) {
     await this.requireAdmin(userId)
     await this.requireGroup(id)
     const role = cleanRole(body?.role)
-    const user = await this.userService.findOne({ id: cleanId(body?.userId) })
+    const user = body?.email
+      ? await this.userService.findOne({
+          email: String(body.email).trim().toLowerCase(),
+        })
+      : await this.userService.findOne({ id: cleanId(body?.userId) })
     if (!user?.id) throw new BadRequestException('The selected user is not registered')
     if (await this.groups.findMember(id, user.id)) {
       throw new BadRequestException('The user is already in this group')
@@ -127,6 +137,7 @@ export class ProjectGroupController {
   }
 
   @Put('/:id/members/:memberId')
+  @ApiKeyAccess('groups:write', 'account')
   @HttpCode(204)
   async updateMember(
     @CurrentUserId() userId: string,
@@ -140,6 +151,7 @@ export class ProjectGroupController {
   }
 
   @Delete('/:id/members/:memberId')
+  @ApiKeyAccess('groups:write', 'account')
   @HttpCode(204)
   async removeMember(
     @CurrentUserId() userId: string,
@@ -153,6 +165,7 @@ export class ProjectGroupController {
 
   /** Moves the project into this group (a project has one group). */
   @Put('/:id/projects/:pid')
+  @ApiKeyAccess('groups:write', 'account')
   @HttpCode(204)
   async assignProject(
     @CurrentUserId() userId: string,
@@ -168,6 +181,7 @@ export class ProjectGroupController {
   }
 
   @Delete('/:id/projects/:pid')
+  @ApiKeyAccess('groups:write', 'account')
   @HttpCode(204)
   async unassignProject(
     @CurrentUserId() userId: string,

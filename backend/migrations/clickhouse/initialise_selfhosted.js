@@ -3,6 +3,20 @@ const { queriesRunner, dbName } = require('./setup')
 const { initialiseDatabase } = require('./initialise_database')
 
 const CLICKHOUSE_INIT_QUERIES = [
+  `CREATE TABLE IF NOT EXISTS ${dbName}.oauth_client (
+    id String, name String, redirectUris String, created String
+  ) ENGINE = MergeTree() ORDER BY id`,
+
+  // Access and refresh tokens of OAuth connections. Only hashes are stored. A
+  // change (use, revocation) is a newer row with the same id.
+  `CREATE TABLE IF NOT EXISTS ${dbName}.oauth_token (
+    id String, tokenHash String, kind LowCardinality(String), userId String,
+    clientId String, familyId String, scopes String, allProjects UInt8,
+    projectIds String, restriction String, created String, connected String,
+    expiresAt String, usedAt String DEFAULT '', revokedAt String DEFAULT '',
+    version UInt64
+  ) ENGINE = ReplacingMergeTree(version) ORDER BY id`,
+
   `CREATE TABLE IF NOT EXISTS ${dbName}.api_key (
     id String, userId String, name String, keyHash String,
     encryptedKey String, keyPreview String, scopes String, projectIds String,

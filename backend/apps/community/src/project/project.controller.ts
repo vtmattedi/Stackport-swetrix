@@ -186,6 +186,7 @@ export class ProjectController {
           isPasswordProtected: row.projectIsPasswordProtected,
           botsProtectionLevel: row.projectBotsProtectionLevel,
           created: row.projectCreated,
+          websiteUrl: row.projectWebsiteUrl,
           // These fields are not needed for the dashboard list, set to null
           adminId: null,
           passwordHash: null,
@@ -348,6 +349,67 @@ export class ProjectController {
       results,
       page_total: _size(results),
       total,
+    }
+  }
+
+  /**
+   * Compact project lookup for clients that only need to find a project
+   * (the MCP server's list_projects/get_project). It is registered before
+   * `/:id`, which would otherwise treat "directory" as a project ID.
+   */
+  @Get('/directory')
+  @ApiQuery({ name: 'take', required: false })
+  @ApiQuery({ name: 'skip', required: false })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'id', required: false, type: String })
+  @Auth(true)
+  @ApiKeyAccess('projects:read', 'list', 'pid')
+  async directory(
+    @Req() request: { apiKeyProjectIds?: string[] },
+    @CurrentUserId() userId: string,
+    @Query('take', new ParseIntPipe({ optional: true })) take = 25,
+    @Query('skip', new ParseIntPipe({ optional: true })) skip = 0,
+    @Query('search') search?: string,
+    @Query('id') id?: string,
+  ) {
+    const owned = _map(
+      await getProjectsClickhouse(userId, search),
+      this.projectService.formatFromClickhouse,
+    )
+    const shared = _map(
+      await findProjectSharesByUserClickhouse(userId, search),
+      (row: any) =>
+        this.projectService.formatFromClickhouse({
+          id: row.projectId,
+          name: row.projectName,
+          active: row.projectActive,
+          public: row.projectPublic,
+          websiteUrl: row.projectWebsiteUrl,
+          adminId: null,
+        }),
+    )
+    const byId: Record<string, any> = {}
+    ;[...shared, ...owned].forEach((project: any) => {
+      byId[project.id] = project
+    })
+    let projects: any[] = Object.values(byId)
+    if (request.apiKeyProjectIds)
+      projects = projects.filter((project) =>
+        request.apiKeyProjectIds.includes(project.id),
+      )
+    if (id) projects = projects.filter((project) => project.id === id)
+    projects.sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+    const limit = Math.min(Math.max(take, 1), 100)
+    return {
+      results: projects.slice(skip, skip + limit).map((project) => ({
+        id: project.id,
+        name: project.name,
+        websiteUrl: project.websiteUrl ?? null,
+        active: Boolean(project.active),
+        public: Boolean(project.public),
+        organisationId: project.organisationId ?? null,
+      })),
+      total: projects.length,
     }
   }
 

@@ -1,4 +1,5 @@
 import { ApiKeyModule } from './api-key/api-key.module'
+import { OAuthModule } from './oauth/oauth.module'
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 import { ScheduleModule } from '@nestjs/schedule'
@@ -86,6 +87,7 @@ const modules = [
   CaptchaModule,
   AuthModule,
   ApiKeyModule,
+  OAuthModule,
   TwoFactorAuthModule,
   DataImportModule,
 ]
