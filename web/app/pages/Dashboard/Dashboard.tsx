@@ -624,6 +624,7 @@ const Dashboard = () => {
                     >
                       <ProjectCard
                         project={project}
+                        groups={groups}
                         groupName={
                           project.groupId ? groupNames[project.groupId] : undefined
                         }

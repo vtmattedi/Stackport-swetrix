@@ -1,6 +1,11 @@
 import { FoldersIcon, FolderSimpleDashedIcon } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
 
+import { cn } from '~/utils/generic'
+import { useAuth } from '~/providers/AuthProvider'
+
+import { GroupCardMenu } from './GroupMenus'
+
 interface GroupOverviewProps {
   groups: { id: string; name: string; projectCount: number }[]
   onSelect: (group: string) => void
@@ -17,6 +22,7 @@ export const GroupOverview = ({
   onShowAll,
 }: GroupOverviewProps) => {
   const { t } = useTranslation('common')
+  const { user } = useAuth()
   const sorted = [...groups].sort((a, b) => a.name.localeCompare(b.name))
 
   return (
@@ -35,10 +41,10 @@ export const GroupOverview = ({
       </div>
       <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'>
         {sorted.map((group) => (
+          <div key={group.id} className='relative'>
           <button
-            key={group.id}
             type='button'
-            className={cardClass}
+            className={cn(cardClass, 'pr-12')}
             onClick={() => onSelect(group.id)}
           >
             <FoldersIcon
@@ -55,6 +61,12 @@ export const GroupOverview = ({
               </span>
             </span>
           </button>
+          {user?.isAdmin ? (
+            <div className='absolute top-3 right-3'>
+              <GroupCardMenu group={group} onOpen={() => onSelect(group.id)} />
+            </div>
+          ) : null}
+          </div>
         ))}
         <button
           type='button'

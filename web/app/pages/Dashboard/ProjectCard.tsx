@@ -36,6 +36,7 @@ import {
 import { getFaviconHost, getFaviconUrl } from '~/utils/referrers'
 import routes from '~/utils/routes'
 
+import { ProjectGroupMenu } from './GroupMenus'
 import Sparkline from './Sparkline'
 
 // Detect if device supports hover (i.e., not a touch-only device)
@@ -64,6 +65,7 @@ interface ProjectCardProps {
   overallStats?: OverallObject
   project: Project
   groupName?: string
+  groups?: { id: string; name: string }[]
   activePeriod: string
   viewMode: 'grid' | 'list'
   refetchProjects: () => void
@@ -170,6 +172,7 @@ export const ProjectCard = ({
   live,
   project,
   groupName,
+  groups,
   overallStats,
   activePeriod,
   viewMode,
@@ -459,6 +462,13 @@ export const ProjectCard = ({
                 weight={localIsPinned ? 'duotone' : 'regular'}
               />
             </button>
+            {user?.isAdmin && groups && groups.length > 0 ? (
+              <ProjectGroupMenu
+                projectId={id}
+                groups={groups}
+                currentGroupId={project.groupId}
+              />
+            ) : null}
             {project.isAccessConfirmed && role !== 'viewer' ? (
               <button
                 type='button'

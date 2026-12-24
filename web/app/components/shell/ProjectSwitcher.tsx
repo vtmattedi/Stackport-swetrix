@@ -144,7 +144,14 @@ const SwitcherBody = ({
         )}
       >
         {trigger ? (
-          <span className='min-w-0 flex-1'>{trigger}</span>
+          <span
+            className={cn(
+              'flex min-w-0 flex-1',
+              iconOnly ? 'justify-center' : 'justify-start text-left [&>*]:justify-start [&_h2]:text-left',
+            )}
+          >
+            {trigger}
+          </span>
         ) : iconOnly ? null : (
           <span className='truncate'>{t('shell.switchProject')}</span>
         )}
