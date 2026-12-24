@@ -69,7 +69,7 @@ export function httpServer({
     : undefined
   const challenge = (error) =>
     [
-      'Bearer realm="Swetrix MCP"',
+      'Bearer realm="MW Analytics MCP"',
       resourceMetadata && `resource_metadata="${resourceMetadata}"`,
       error && `error="${error}"`,
     ]
