@@ -187,3 +187,15 @@ test('get_stats_breakdown adds each row’s share of the period total', async ()
   const result = await call('get_stats_breakdown', { projectId, dimension: 'country', includeShare: true })
   assert.equal(result.data[0].share_visitors, 25)
 })
+
+test('the weekly digest only breaks down by dimensions the API allows on breakdowns', async () => {
+  const dimensions = []
+  const call = registry(registerAnalysisTools, async (path, { query }) => {
+    if (path.endsWith('/breakdown')) dimensions.push(query.dimension)
+    return { data: [], meta: { from: '2026-12-17T00:00:00Z', to: '2026-12-23T23:59:59Z' } }
+  })
+  await call('get_weekly_digest', { projectId })
+  // referrer_name and event are filter-only in the v2 registry
+  assert.ok(!dimensions.includes('referrer_name'))
+  assert.ok(dimensions.includes('referrer'))
+})

@@ -219,7 +219,7 @@ export function registerAnalysisTools(tool, api) {
       const [summary, pages, referrers, errors, slowest, anomalies] = await Promise.all([
         settle(v2(projectId, 'traffic/summary', { period, timezone }, signal).then((r) => r.data)),
         settle(compare({ ...base, dimension: 'page', metric: 'visitors', limit: 5 }, signal)),
-        settle(compare({ ...base, dimension: 'referrer_name', metric: 'visitors', limit: 5 }, signal)),
+        settle(compare({ ...base, dimension: 'referrer', metric: 'visitors', limit: 5 }, signal)),
         settle(v2(projectId, 'errors/overview', { period, timezone }, signal).then((r) => r.data)),
         settle(v2(projectId, 'performance/breakdown', { period, timezone, dimension: 'page', metrics: ['load_time'], sort: 'load_time:desc', limit: 5 }, signal).then((r) => r.data)),
         settle(
