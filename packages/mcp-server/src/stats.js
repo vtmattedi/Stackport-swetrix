@@ -1,23 +1,18 @@
 import { z } from 'zod'
-import { projectId } from './schemas.js'
+import { isoDateTime, projectId } from './schemas.js'
 
 export const dataType = z
   .enum(['traffic', 'performance', 'errors', 'captcha', 'seo'])
   .optional()
   .describe(
-    'Dataset to query. Defaults to traffic. SEO requires a connected Search Console property.',
+    'Defaults to traffic. seo needs Search Console.',
   )
 const name = z.string().regex(/^[a-z][a-z0-9_]*$/)
-export const date = z.union([
-  z.iso.date(),
-  z.iso
-    .datetime({ offset: true, local: true })
-    .regex(/T\d\d:\d\d:\d\d/, 'Include seconds in the datetime.'),
-])
+export const date = isoDateTime
 export const timeBucket = z
   .enum(['minute', 'hour', 'day', 'month', 'year'])
   .optional()
-  .describe('Time bucket. Omit to let Swetrix choose a bucket for the range.')
+  .describe('Omit to pick one for the range.')
 const measure = z.enum(['median', 'average', 'p75', 'p95'])
 export const metrics = z
   .array(name)
@@ -25,10 +20,10 @@ export const metrics = z
   .max(25)
   .optional()
   .describe(
-    'Metric names from get_stats_schema, e.g. visitors, sessions, pageviews, users, bounce_rate, session_duration, load_time, occurrences. Omit for the dataset defaults. visitors counts each visitor once per day, so a multi-day total is not deduplicated across days; users counts distinct profiles.',
+    'From get_stats_schema, e.g. visitors, sessions, pageviews, bounce_rate, session_duration, load_time, occurrences. visitors is unique per day, not across days.',
   )
 export const dimension = name.describe(
-  'Dimension name from get_stats_schema, such as page or country.',
+  'From get_stats_schema, e.g. page or country.',
 )
 const filterValue = z.string().nullable()
 export const filter = z
@@ -40,7 +35,7 @@ export const filter = z
       .string()
       .min(1)
       .optional()
-      .describe('Metadata key for event_metadata or page_property filters.'),
+      .describe('For event_metadata and page_property.'),
   })
   .strict()
 export const range = {
@@ -58,13 +53,13 @@ export const range = {
       'all',
     ])
     .optional()
-    .describe('Reporting period. Defaults to 7d. Omit when using from and to.'),
+    .describe('Defaults to 7d. Not with from/to.'),
   from: date
     .optional()
-    .describe('Custom ISO date or datetime. Provide both from and to.'),
+    .describe('ISO date or datetime; give both from and to.'),
   to: date
     .optional()
-    .describe('Custom ISO date or datetime. Provide both from and to.'),
+    .describe('ISO date or datetime; give both from and to.'),
   timezone: z
     .string()
     .min(1)
@@ -77,13 +72,13 @@ export const range = {
       }
     }, 'Use a valid IANA timezone.')
     .optional()
-    .describe('IANA timezone such as Europe/London. Defaults to Etc/GMT.'),
+    .describe('IANA name. Defaults to Etc/GMT.'),
   filters: z
     .array(filter)
     .max(30)
     .optional()
     .describe(
-      'Filter dimensions and operators. A value array matches any listed value.',
+      'A value array matches any of its values.',
     ),
 }
 export const pagination = {
@@ -93,13 +88,13 @@ export const pagination = {
     .min(1)
     .max(100)
     .optional()
-    .describe('Rows to return. Defaults to 30.'),
+    .describe('Defaults to 30.'),
   offset: z
     .number()
     .int()
     .nonnegative()
     .optional()
-    .describe('Rows to skip. Defaults to 0.'),
+    .describe('Defaults to 0.'),
 }
 
 export function rangeSchema(fields = {}) {
@@ -360,7 +355,7 @@ export function registerStatsTools(tool, api) {
         .min(1)
         .max(150)
         .optional()
-        .describe('Rows to return. Defaults to 30.'),
+        .describe('Defaults to 30.'),
       show_resolved: z
         .boolean()
         .optional()

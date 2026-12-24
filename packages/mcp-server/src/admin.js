@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { projectId } from './schemas.js'
+import { isoDate, projectId } from './schemas.js'
 
 const page = {
   take: z.int().min(1).max(100).default(25),
@@ -178,7 +178,7 @@ export function registerAdminTools(tool, api, { enableWrites }) {
     z.strictObject({
       idempotencyKey,
       projectId,
-      date: z.iso.date(),
+      date: isoDate,
       text: z.string().trim().min(1).max(120),
     }),
     async ({ projectId, date, text, idempotencyKey }, { signal }) => {

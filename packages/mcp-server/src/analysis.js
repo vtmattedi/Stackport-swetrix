@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { projectId } from './schemas.js'
+import { isoDate, projectId } from './schemas.js'
 import { dimension, queryParams, range, rangeSchema } from './stats.js'
 
 /**
@@ -240,7 +240,7 @@ export function registerAnalysisTools(tool, api) {
       projectId,
       version: z.string().trim().min(1).max(60).describe('Version, tag or commit'),
       note: z.string().trim().max(50).optional(),
-      date: z.iso.date().optional().describe('Defaults to today (UTC).'),
+      date: isoDate.optional().describe('Defaults to today (UTC).'),
     }),
     async ({ projectId, version, note, date }, { signal }) => {
       const day = date || new Date().toISOString().slice(0, 10)

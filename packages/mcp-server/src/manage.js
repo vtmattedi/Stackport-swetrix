@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { projectId } from './schemas.js'
+import { isoDate, projectId } from './schemas.js'
 import { filter } from './stats.js'
 
 const id = (what) =>
@@ -52,7 +52,7 @@ export function registerManageTools(tool, api) {
     z.strictObject({
       projectId,
       annotationId: id('Annotation ID from list_annotations'),
-      date: z.iso.date(),
+      date: isoDate,
       text: z.string().trim().min(1).max(120),
     }),
     async ({ projectId, annotationId, date, text }, { signal }) => {
