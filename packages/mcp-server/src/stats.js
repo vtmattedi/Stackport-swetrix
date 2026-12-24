@@ -1,37 +1,37 @@
 import { z } from 'zod'
 import { projectId } from './schemas.js'
 
-const dataType = z
+export const dataType = z
   .enum(['traffic', 'performance', 'errors', 'captcha', 'seo'])
   .optional()
   .describe(
     'Dataset to query. Defaults to traffic. SEO requires a connected Search Console property.',
   )
 const name = z.string().regex(/^[a-z][a-z0-9_]*$/)
-const date = z.union([
+export const date = z.union([
   z.iso.date(),
   z.iso
     .datetime({ offset: true, local: true })
     .regex(/T\d\d:\d\d:\d\d/, 'Include seconds in the datetime.'),
 ])
-const timeBucket = z
+export const timeBucket = z
   .enum(['minute', 'hour', 'day', 'month', 'year'])
   .optional()
   .describe('Time bucket. Omit to let Swetrix choose a bucket for the range.')
 const measure = z.enum(['median', 'average', 'p75', 'p95'])
-const metrics = z
+export const metrics = z
   .array(name)
   .min(1)
   .max(25)
   .optional()
   .describe(
-    'Metric names from get_stats_schema. Omit to use the dataset defaults.',
+    'Metric names from get_stats_schema, e.g. visitors, sessions, pageviews, users, bounce_rate, session_duration, load_time, occurrences. Omit for the dataset defaults. visitors counts each visitor once per day, so a multi-day total is not deduplicated across days; users counts distinct profiles.',
   )
-const dimension = name.describe(
+export const dimension = name.describe(
   'Dimension name from get_stats_schema, such as page or country.',
 )
 const filterValue = z.string().nullable()
-const filter = z
+export const filter = z
   .object({
     dimension: name,
     operator: z.enum(['is', 'is_not', 'contains', 'contains_not']),
@@ -43,7 +43,7 @@ const filter = z
       .describe('Metadata key for event_metadata or page_property filters.'),
   })
   .strict()
-const range = {
+export const range = {
   period: z
     .enum([
       '1h',
@@ -86,7 +86,7 @@ const range = {
       'Filter dimensions and operators. A value array matches any listed value.',
     ),
 }
-const pagination = {
+export const pagination = {
   limit: z
     .number()
     .int()
@@ -102,7 +102,7 @@ const pagination = {
     .describe('Rows to skip. Defaults to 0.'),
 }
 
-function rangeSchema(fields = {}) {
+export function rangeSchema(fields = {}) {
   return z
     .object({ projectId, ...range, ...fields })
     .strict()
@@ -120,7 +120,7 @@ function reportSchema(fields) {
   )
 }
 
-function queryParams(params) {
+export function queryParams(params) {
   const query = { ...params }
   if (query.metrics) query.metrics = query.metrics.join(',')
   for (const key of ['filters', 'events', 'steps']) {
@@ -232,9 +232,9 @@ export function registerStatsTools(tool, api) {
       ),
     (type) => `${type}/timeseries`,
   )
-  report(
+  tool(
     'get_stats_breakdown',
-    'Rank values of one dimension by metric. For example, use traffic with dimension page and metric pageviews for top pages. SEO always sorts by clicks descending.',
+    'Rank values of one dimension by metric. Examples: traffic with dimension page and metric pageviews for top pages; dimension utm_source with bounce_rate and session_duration for engagement by source; entry_page or exit_page for landing and leaving pages. Set includeShare for each row’s percentage of the period total. SEO always sorts by clicks descending.',
     reportSchema({
       dimension,
       metrics,
@@ -246,9 +246,46 @@ export function registerStatsTools(tool, api) {
       measure: measure
         .optional()
         .describe('Performance timing aggregation. Defaults to median.'),
+      includeShare: z
+        .boolean()
+        .optional()
+        .describe(
+          'Traffic only: add share_<metric>, the row as a percentage of the period total, for visitors, pageviews and users.',
+        ),
       ...pagination,
     }),
-    (type) => `${type}/breakdown`,
+    async (
+      { projectId, dataType = 'traffic', includeShare, ...query },
+      { signal },
+    ) => {
+      const result = await read(projectId, `${dataType}/breakdown`, query, signal)
+      if (!includeShare || dataType !== 'traffic') return result
+      const { data: summary } = await read(
+        projectId,
+        'traffic/summary',
+        {
+          period: query.period,
+          from: query.from,
+          to: query.to,
+          timezone: query.timezone,
+          filters: query.filters,
+        },
+        signal,
+      )
+      const totals = summary?.current || {}
+      const shared = (result.meta?.metrics || []).filter((metric) =>
+        ['visitors', 'pageviews', 'users'].includes(metric),
+      )
+      for (const row of result.data || []) {
+        for (const metric of shared) {
+          const total = Number(totals[metric]) || 0
+          row[`share_${metric}`] = total
+            ? Math.round((Number(row[metric]) * 1000) / total) / 10
+            : null
+        }
+      }
+      return result
+    },
   )
   tool(
     'get_live_visitors',

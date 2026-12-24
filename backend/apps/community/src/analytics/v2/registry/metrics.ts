@@ -63,7 +63,7 @@ export const V2_METRICS: V2MetricDef[] = [
     requiresSessionsJoin: true,
     format: 'seconds',
     description:
-      'Average session duration in seconds (timeseries and summary only)',
+      'Average session duration in seconds. On a breakdown: sessions that include the value',
   },
   {
     api: 'bounce_rate',
@@ -72,7 +72,7 @@ export const V2_METRICS: V2MetricDef[] = [
     requiresSessionsJoin: true,
     format: 'percent',
     description:
-      'Percentage of single-pageview sessions (timeseries and summary only)',
+      'Percentage of single-pageview sessions. On a breakdown: sessions that include the value',
   },
   {
     api: 'concurrency',

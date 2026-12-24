@@ -25,12 +25,13 @@ export const SCOPE_PRESETS: ScopePreset[] = [
       'funnels:read',
       'annotations:read',
       'groups:read',
+      'replays:read',
     ],
   },
   {
     id: 'write',
     adminOnly: false,
-    scopes: ['annotations:write', 'funnels:write'],
+    scopes: ['annotations:write', 'funnels:write', 'errors:write'],
   },
   {
     id: 'manage',

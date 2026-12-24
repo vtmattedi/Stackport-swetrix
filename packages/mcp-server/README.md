@@ -9,7 +9,9 @@ Ask your AI assistant questions about your Swetrix analytics. The server connect
 
 ## Quick start
 
-You'll need Node.js 26.15.1 or newer and a Swetrix API key.
+**Hosted (recommended).** Add a custom connector, or run `claude mcp add --transport http mw-analytics https://<host>/mcp`, and sign in when asked. There is no API key to create or paste: you approve a consent page that lists what the assistant may read or change and which projects it may see. Disconnect it any time under **Account settings → Connected apps**. See [MW-MCP.md](../../MW-MCP.md) for the consent levels, tokens and gateway settings.
+
+**Local stdio, with an API key.** This is the alternative for a client that runs the server on your machine. You'll need Node.js 26.15.1 or newer and a Swetrix API key.
 
 1. In Swetrix, open **Account Settings → Account → API keys** and create a key for the projects you want to explore.
 2. Grant **Analytics → Read only** for traffic reports and **Project settings → Read only** to find projects by name.
@@ -45,6 +47,11 @@ Start with “List my Swetrix projects.” Then pick a project and ask:
 - “Which five pages had the most pageviews last week?”
 - “How many visitors did we have each day this month?”
 - “Which countries sent the most visitors to our pricing page?”
+- “What changed since last week?” (`compare_breakdown`, `get_weekly_digest`)
+- “What is the signup conversion rate by traffic source?” (`get_conversion_rate`)
+- “Which sources have the highest bounce rate?” (`get_stats_breakdown` with `bounce_rate`)
+
+The full tool list, with the scopes each needs, is in [MW-MCP.md](../../MW-MCP.md#tools).
 
 For questions about custom events, saved funnels or JavaScript errors, grant read access to **Events**, **Funnels** or **Errors** respectively. Funnel analysis requires **Funnels**, **Analytics** and **Events**. [API key permissions](https://swetrix.com/docs/settings/api-keys)
 
@@ -52,9 +59,9 @@ For questions about custom events, saved funnels or JavaScript errors, grant rea
 
 **Self-hosted Swetrix.** The server uses Swetrix Cloud by default. For Community Edition, add `SWETRIX_API_URL` to the server environment and set it to your API base URL, for example `https://analytics.example.com/api` if your reverse proxy serves the API under `/api`. The server adds the API version to each request.
 
-**Write access.** The default tools are read-only. To let your assistant create projects, funnels or annotations, set `SWETRIX_MCP_ENABLE_WRITES=true`, grant the corresponding write permission on the key, and restart the MCP server. Each create tool takes an `idempotencyKey`. Use a new UUID for each creation and reuse it with the same arguments if you retry within 24 hours.
+**Write access.** The default tools are read-only. To offer the change tools (projects, segments, funnels, annotations, error status and groups), set `SWETRIX_MCP_ENABLE_WRITES=true` on the MCP server and restart it. A signed-in user or API key still needs the matching write scope, and `create_project` and the group tools also need an administrator whose connection covers all projects. Each create tool takes an `idempotencyKey`. Use a new UUID for each creation and reuse it with the same arguments if you retry within 24 hours.
 
-**Streamable HTTP.** Run `npx -y @swetrix/mcp-server --http` to serve MCP at `http://127.0.0.1:3100/mcp`. Each client sends its own scoped Swetrix API key in the `Authorization: Bearer <key>` header. For a shared HTTPS endpoint, follow the reverse proxy setup in the [MCP guide](https://swetrix.com/docs/mcp#host-an-endpoint-for-a-team).
+**Streamable HTTP.** Run `npx -y @swetrix/mcp-server --http` to serve MCP at `http://127.0.0.1:3100/mcp`. Each client sends its own credential in the `Authorization: Bearer <token>` header: an OAuth access token (`swo_…`) from signing in, or a scoped API key (`swx_…`). Set `SWETRIX_MCP_PUBLIC_URL` so the server can point clients at the OAuth sign-in. For a shared HTTPS endpoint, follow the reverse proxy setup in the [MCP guide](https://swetrix.com/docs/mcp#host-an-endpoint-for-a-team).
 
 ## License
 

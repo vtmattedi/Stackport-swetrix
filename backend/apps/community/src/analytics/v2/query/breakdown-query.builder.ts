@@ -51,6 +51,39 @@ export const parseSortParam = (
   return { field, direction }
 }
 
+/**
+ * Session-level metrics on a breakdown. Each event row is joined to its session
+ * (sid, or psid for older events): how many pageviews the session had in the
+ * range, and how long it lasted according to the sessions table, which is what
+ * the summary uses. The join is one row per session, so row-based metrics in the
+ * same query are unchanged.
+ */
+const SESSION_BREAKDOWN_SQL: Record<string, string> = {
+  bounce_rate:
+    'ifNotFinite(round(100 * uniqExactIf(__s, __pv = 1) / uniqExact(__s), 1), 0)',
+  session_duration:
+    'ifNotFinite(round(arrayAvg(arrayMap(t -> tupleElement(t, 2), groupUniqArray((__s, __dur)))), 0), 0)',
+}
+
+export const supportsSessionBreakdown = (metric: V2MetricDef): boolean =>
+  Object.hasOwn(SESSION_BREAKDOWN_SQL, metric.api)
+
+const sessionJoinFrom = (inner: string): string => `
+    FROM (SELECT *, ifNull(sid, psid) AS __s ${inner}) AS __e
+    LEFT JOIN (
+      SELECT ifNull(sid, psid) AS __s, count() AS __pv
+      FROM events
+      WHERE pid = {pid:FixedString(12)} AND type = 'pageview'
+        AND created BETWEEN {groupFrom:String} AND {groupTo:String}
+      GROUP BY __s
+    ) AS __pageviews USING (__s)
+    LEFT JOIN (
+      SELECT sid AS __s, dateDiff('second', min(firstSeen), max(lastSeen)) AS __dur
+      FROM sessions
+      WHERE pid = {pid:FixedString(12)}
+      GROUP BY __s
+    ) AS __durations USING (__s)`
+
 export const buildBreakdownQuery = (opts: BreakdownQueryOptions): string => {
   const { dataType, dimension, metrics, subQuery, ctx, sort } = opts
 
@@ -66,8 +99,13 @@ export const buildBreakdownQuery = (opts: BreakdownQueryOptions): string => {
     ),
   ]
 
+  const sessionJoin =
+    dataType === 'traffic' && metrics.some(supportsSessionBreakdown)
+
   const metricCols = metrics.map((metric) => {
-    const expr = metric.sqlExpr(ctx)
+    const expr = sessionJoin && supportsSessionBreakdown(metric)
+      ? SESSION_BREAKDOWN_SQL[metric.api]
+      : metric.sqlExpr(ctx)
 
     if (!expr) {
       throw new UnprocessableEntityException(
@@ -97,8 +135,8 @@ export const buildBreakdownQuery = (opts: BreakdownQueryOptions): string => {
     SELECT
       ${[...dimensionCols, ...metricCols].join(',\n      ')},
       count() OVER () AS __total
-    ${subQuery}
-    ${whereParts.join(' ')}
+    ${sessionJoin ? sessionJoinFrom(`${subQuery} ${whereParts.join(' ')}`) : `${subQuery}
+    ${whereParts.join(' ')}`}
     GROUP BY ${groupBy.join(', ')}
     ORDER BY ${sort.field} ${sort.direction}${dimension.api === 'outbound_link' && sort.field !== 'value' ? ', value ASC' : ''}
     LIMIT {v2_limit:UInt32} OFFSET {v2_offset:UInt32}

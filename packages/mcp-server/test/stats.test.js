@@ -20,12 +20,12 @@ function registry(request) {
 
 const call = registry((path, options) => ({ path, ...options }))
 
-test('breakdown preserves filters, range and pagination in the Stats v2 wire format', () => {
+test('breakdown preserves filters, range and pagination in the Stats v2 wire format', async () => {
   const filters = [
     { dimension: 'page', operator: 'is', value: ['/news?a=1&b=2', null] },
   ]
   assert.deepEqual(
-    call('get_stats_breakdown', {
+    await call('get_stats_breakdown', {
       dimension: 'country',
       metrics: ['visitors', 'pageviews'],
       filters,

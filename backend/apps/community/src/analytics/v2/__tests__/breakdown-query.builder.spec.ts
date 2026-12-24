@@ -142,15 +142,41 @@ describe('buildBreakdownQuery', () => {
     expect(countryQuery).toContain("= 'pass'")
   })
 
-  it('rejects sessions-join metrics with a 422', () => {
+  it('joins sessions for bounce rate and session duration, keeping row metrics', () => {
+    const query = normalize(
+      buildBreakdownQuery({
+        dataType: 'traffic',
+        dimension: getBreakdownDimension('ref', 'traffic'),
+        metrics: parseMetricsParam(
+          'visitors,bounce_rate,session_duration',
+          'traffic',
+        ),
+        subQuery: SUB_QUERY,
+        ctx: { customEVFilterApplied: false },
+        sort: { field: 'bounce_rate', direction: 'desc' },
+      }),
+    )
+
+    expect(query).toContain('count(DISTINCT psid) AS visitors')
+    expect(query).toContain('uniqExactIf(__s, __pv = 1)')
+    expect(query).toContain('AS bounce_rate')
+    expect(query).toContain('groupUniqArray((__s, __dur))')
+    expect(query).toContain('AS session_duration')
+    expect(query).toContain('ifNull(sid, psid) AS __s')
+    expect(query).toContain('FROM sessions')
+    expect(query).toContain('USING (__s)')
+    expect(query).toContain('ORDER BY bounce_rate desc')
+  })
+
+  it('still rejects concurrency on a breakdown with a 422', () => {
     expect(() =>
       buildBreakdownQuery({
         dataType: 'traffic',
         dimension: getBreakdownDimension('country', 'traffic'),
-        metrics: [getMetric('bounce_rate', 'traffic')],
+        metrics: [getMetric('concurrency', 'traffic')],
         subQuery: SUB_QUERY,
         ctx: { customEVFilterApplied: false },
-        sort: { field: 'bounce_rate', direction: 'desc' },
+        sort: { field: 'concurrency', direction: 'desc' },
       }),
     ).toThrow(UnprocessableEntityException)
   })

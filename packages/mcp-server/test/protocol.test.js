@@ -51,7 +51,7 @@ test('HTTP validates the request boundary and isolates concurrent clients across
       assert.ok(signal instanceof AbortSignal)
       if (key === limitedKey) {
         return Response.json(
-          { message: 'This API key requires analytics:read' },
+          { message: 'This credential requires analytics:read' },
           { status: 403 },
         )
       }

@@ -42,7 +42,7 @@ function apiError(response, payload, apiKey) {
   const status = response.status
   let reason
   if (status === 401)
-    reason = 'Check the API key. It may have been rotated or revoked.'
+    reason = 'Your sign-in or API key is no longer valid. Reconnect, or check that the key was not rotated or revoked.'
   else if (status === 429) {
     const seconds = response.headers.get('retry-after')
     reason = /^\d+$/.test(seconds)
@@ -64,7 +64,7 @@ function apiError(response, payload, apiKey) {
 
 export function createApi(baseUrl, apiKey, fetchImpl = fetch) {
   if (!apiKey || !/^[\x21-\x7e]{1,100}$/.test(apiKey)) {
-    throw new Error('Provide a valid Swetrix API key.')
+    throw new Error('Provide a valid Swetrix credential (an OAuth token or API key).')
   }
   return {
     async request(

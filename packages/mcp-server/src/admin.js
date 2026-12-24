@@ -154,7 +154,7 @@ export function registerAdminTools(tool, api, { enableWrites }) {
 
   tool(
     'create_project',
-    'Create a personal analytics project. Requires projects:write and an API key with access to all projects.',
+    'Create an analytics project. Administrators only. Requires projects:write and a connection that covers all projects, not one group or a chosen few.',
     z.strictObject({
       idempotencyKey,
       name,

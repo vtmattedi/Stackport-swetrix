@@ -30,12 +30,12 @@ export class ApiKeyGuard implements CanActivate {
       )
     ) {
       throw new ForbiddenException(
-        `This API key requires: ${policy ? [policy.scope, ...(policy.requires || [])].join(', ') : 'an explicit endpoint permission'}`,
+        `This credential requires: ${policy ? [policy.scope, ...(policy.requires || [])].join(', ') : 'an explicit endpoint permission'}`,
       )
     }
     const query = request.query || {}
     if (query.type === 'errors' && !key.scopes.includes('errors:read'))
-      throw new ForbiddenException('This API key requires errors:read')
+      throw new ForbiddenException('This credential requires errors:read')
     if (!key.scopes.includes('events:read') && request.method !== 'POST') {
       let filters = query.filters
       if (typeof filters === 'string') {
@@ -119,7 +119,7 @@ export class ApiKeyGuard implements CanActivate {
       ids.some((id) => typeof id !== 'string' || !allowed.includes(id))
     ) {
       throw new ForbiddenException(
-        'This API key does not have access to this project',
+        'This credential does not have access to this project',
       )
     }
     return true

@@ -3988,11 +3988,11 @@
     "preset": {
       "read": {
         "title": "Read analytics",
-        "desc": "View projects, traffic, events, errors, goals, funnels and groups. It cannot change anything."
+        "desc": "View projects, traffic, events, errors, goals, feature flags, funnels, groups, sessions and visitor profiles. It cannot change anything."
       },
       "write": {
         "title": "Write data",
-        "desc": "Add annotations and save funnels in projects you can edit."
+        "desc": "Add, edit or delete annotations and funnels, and resolve or reopen errors, in projects you can edit."
       },
       "manage": {
         "title": "Manage projects and groups",
@@ -4010,7 +4010,8 @@
       "projects": "Projects",
       "funnels": "Funnels",
       "annotations": "Annotations",
-      "groups": "Groups"
+      "groups": "Groups",
+      "replays": "Sessions and replays"
     },
     "read": "Read",
     "write": "Write",

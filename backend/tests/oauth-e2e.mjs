@@ -162,11 +162,12 @@ assert.equal(adminInfo.json?.isAdmin, true, 'ADMIN_USER_IDS must include the adm
 ok('the admin account is an administrator')
 
 // ------------------------------------------------------------ 1. read grant
-const READ = ['analytics:read', 'events:read', 'errors:read', 'goals:read', 'flags:read', 'projects:read', 'funnels:read', 'annotations:read', 'groups:read']
+const READ = ['analytics:read', 'events:read', 'errors:read', 'goals:read', 'flags:read', 'projects:read', 'funnels:read', 'annotations:read', 'groups:read', 'replays:read']
 const read = await connect(admin, READ)
 const readTools = (await mcp(read.tokens.access_token, 'tools/list', {})).body.result.tools.map((t) => t.name)
 assert.ok(readTools.includes('list_projects') && readTools.includes('list_groups') && readTools.includes('list_goals'))
 assert.ok(!readTools.includes('create_group') && !readTools.includes('create_annotation'), 'write tools are hidden from a read-only grant')
+assert.ok(readTools.includes('list_sessions') && readTools.includes('compare_breakdown') && !readTools.includes('set_error_status'), 'the read grant includes session and analysis tools, not error changes')
 ok('a read-only grant is offered read tools only')
 
 const listed = await tool(read.tokens.access_token, 'list_projects', { take: 50 })
