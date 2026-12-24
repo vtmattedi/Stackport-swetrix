@@ -2453,7 +2453,7 @@ export default function Index() {
   const { id } = useRequiredParams<{ id: string }>()
 
   return (
-    <CurrentProjectProvider id={id}>
+    <CurrentProjectProvider key={id} id={id}>
       <ViewProject />
     </CurrentProjectProvider>
   )

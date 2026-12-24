@@ -20,6 +20,7 @@ import Tooltip from '~/ui/Tooltip'
 import { cn } from '~/utils/generic'
 import routes from '~/utils/routes'
 
+import ProjectSwitcher from './ProjectSwitcher'
 import { useShell } from './ShellContext'
 
 const itemClass = (active: boolean, iconOnly: boolean) =>
@@ -130,6 +131,12 @@ const Sidebar = () => {
             </button>
           ) : null}
         </div>
+
+        {user ? (
+          <div className='px-2 pt-2'>
+            <ProjectSwitcher iconOnly={iconOnly} />
+          </div>
+        ) : null}
 
         <nav className='flex flex-col gap-0.5 px-2 pt-2'>
           {user ? (

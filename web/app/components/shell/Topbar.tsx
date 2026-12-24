@@ -29,7 +29,6 @@ import { Link } from '~/ui/Link'
 import { cn } from '~/utils/generic'
 import routes from '~/utils/routes'
 
-import ProjectSwitcher from './ProjectSwitcher'
 import { useShell } from './ShellContext'
 
 const iconButton =
@@ -213,7 +212,6 @@ const Topbar = () => {
       </nav>
 
       <div className='ml-auto flex items-center gap-1.5'>
-        {user ? <ProjectSwitcher /> : null}
         <ThemeToggle />
         <LanguageMenu />
         {user ? (

@@ -10,12 +10,13 @@ import { useFetcher } from 'react-router'
 
 import type { ShellProjectsData } from '~/routes/api.shell-projects'
 import { Link } from '~/ui/Link'
+import { cn } from '~/utils/generic'
 import routes from '~/utils/routes'
 
 const NO_GROUP = '__none__'
 
 /** Jump to any project, listed under its group. */
-const ProjectSwitcher = () => {
+const ProjectSwitcher = ({ iconOnly = false }: { iconOnly?: boolean }) => {
   const { t } = useTranslation('common')
   const fetcher = useFetcher<ShellProjectsData>()
   const [query, setQuery] = useState('')
@@ -44,16 +45,17 @@ const ProjectSwitcher = () => {
   }, [fetcher.data, query])
 
   return (
-    <Popover className='relative'>
+    <Popover className='relative w-full'>
       {({ open, close }) => (
         <SwitcherBody
+          iconOnly={iconOnly}
           open={open}
           onOpen={() => {
             if (fetcher.state === 'idle') fetcher.load('/api/shell-projects')
           }}
         >
           <PopoverPanel
-            anchor='bottom start'
+            anchor={iconOnly ? 'right start' : 'bottom start'}
             className='z-50 mt-2 w-72 rounded-md bg-white p-2 shadow-lg ring-1 ring-slate-200 focus:outline-hidden dark:bg-slate-950 dark:ring-slate-800'
           >
             <div className='relative'>
@@ -107,8 +109,10 @@ const ProjectSwitcher = () => {
 const SwitcherBody = ({
   open,
   onOpen,
+  iconOnly,
   children,
 }: {
+  iconOnly: boolean
   open: boolean
   onOpen: () => void
   children: React.ReactNode
@@ -121,9 +125,16 @@ const SwitcherBody = ({
 
   return (
     <>
-      <PopoverButton className='flex items-center gap-1.5 rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-hidden dark:border-slate-800 dark:text-gray-200 dark:hover:bg-slate-900'>
-        {t('shell.switchProject')}
-        <CaretUpDownIcon className='size-4' aria-hidden='true' />
+      <PopoverButton
+        aria-label={iconOnly ? t('shell.switchProject') : undefined}
+        title={iconOnly ? t('shell.switchProject') : undefined}
+        className={cn(
+          'flex w-full items-center rounded-md border border-gray-200 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-hidden dark:border-slate-800 dark:text-gray-200 dark:hover:bg-slate-900',
+          iconOnly ? 'justify-center px-0' : 'justify-between gap-1.5 px-2.5',
+        )}
+      >
+        {iconOnly ? null : <span className='truncate'>{t('shell.switchProject')}</span>}
+        <CaretUpDownIcon className='size-4 shrink-0' aria-hidden='true' />
       </PopoverButton>
       {children}
     </>
