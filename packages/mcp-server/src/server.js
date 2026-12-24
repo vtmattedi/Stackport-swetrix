@@ -1,6 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/server'
 import pkg from '../package.json' with { type: 'json' }
 import { registerAdminTools } from './admin.js'
+import { registerGroupTools } from './groups.js'
+import { toolAllowed } from './scopes.js'
 import { registerStatsTools } from './stats.js'
 
 const readOnly = {
@@ -10,7 +12,7 @@ const readOnly = {
   openWorldHint: false,
 }
 
-export function createServer(api, { enableWrites = false } = {}) {
+export function createServer(api, { enableWrites = false, scopes = null } = {}) {
   const server = new McpServer(
     { name: 'swetrix', title: 'Swetrix Analytics', version: pkg.version },
     {
@@ -25,6 +27,8 @@ export function createServer(api, { enableWrites = false } = {}) {
     handler,
     annotations = readOnly,
   ) {
+    if (!toolAllowed(name, scopes)) return
+    if (!annotations.readOnlyHint && !enableWrites) return
     server.registerTool(
       name,
       { description, inputSchema, annotations },
@@ -53,6 +57,7 @@ export function createServer(api, { enableWrites = false } = {}) {
     )
   }
   registerAdminTools(tool, api, { enableWrites })
+  registerGroupTools(tool, api)
   registerStatsTools(tool, api)
   return server
 }

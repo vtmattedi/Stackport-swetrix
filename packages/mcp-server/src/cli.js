@@ -26,7 +26,12 @@ function main(args, env) {
   const allowedHosts = env.SWETRIX_MCP_ALLOWED_HOSTS?.split(',').map((name) =>
     name.trim(),
   )
-  const server = httpServer({ baseUrl, enableWrites, allowedHosts })
+  const server = httpServer({
+    baseUrl,
+    enableWrites,
+    allowedHosts,
+    publicUrl: env.SWETRIX_MCP_PUBLIC_URL,
+  })
   server.on('error', (error) => {
     console.error(error.message)
     process.exitCode = 1

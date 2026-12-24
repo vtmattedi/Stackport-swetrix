@@ -115,12 +115,13 @@ test('HTTP validates the request boundary and isolates concurrent clients across
   })
   assert.equal(denied.isError, true)
   assert.match(denied.content[0].text, /403.*analytics:read/)
-  assert.deepEqual(calls.map((call) => call.key).sort(), [
+  const statsCalls = calls.filter((call) => !call.url.includes('/oauth/token-info'))
+  assert.deepEqual(statsCalls.map((call) => call.key).sort(), [
     readerKey,
     limitedKey,
   ])
   assert.ok(
-    calls.every(
+    statsCalls.every(
       (call) =>
         call.method === 'GET' &&
         call.redirect === 'error' &&

@@ -59,12 +59,31 @@ server {
         proxy_pass http://$api;
     }
 
+    # MCP and its OAuth endpoints are reached by connectors (for example claude.ai),
+    # not by the operator's browser. They authenticate with bearer tokens, so the
+    # allowlist is its own setting; it defaults to the operator CIDR (closed).
     location = /mcp {
+        allow ${MCP_ALLOW_CIDR};
+        deny all;
         client_max_body_size 1m;
         proxy_buffering off;
         proxy_request_buffering off;
         proxy_read_timeout 120s;
         proxy_pass http://$mcp;
+    }
+
+    location ~ ^/\.well-known/oauth-(?:authorization-server|protected-resource)(?:/mcp)?$ {
+        allow ${MCP_ALLOW_CIDR};
+        deny all;
+        proxy_pass http://$api;
+    }
+
+    # The consent page (/oauth/consent) is part of the frontend and stays behind the operator allowlist.
+    location ~ ^/oauth/(?:authorize|token|register)$ {
+        allow ${MCP_ALLOW_CIDR};
+        deny all;
+        client_max_body_size 64k;
+        proxy_pass http://$api;
     }
 
     location / {
