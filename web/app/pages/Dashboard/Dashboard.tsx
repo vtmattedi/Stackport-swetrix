@@ -162,6 +162,11 @@ const Dashboard = () => {
     !activeGroup &&
     searchParams.get('view') !== 'projects' &&
     !searchParams.get('search')
+  // The loader sorts pinned projects first, so they are on the first page.
+  const pinnedProjects = useMemo(
+    () => projects.filter((project) => project.isPinned),
+    [projects],
+  )
   const groupNames = useMemo(
     () => Object.fromEntries(groups.map((group) => [group.id, group.name])),
     [groups],
@@ -572,6 +577,41 @@ const Dashboard = () => {
                   placeholder={t('project.search')}
                 />
               </div>
+            ) : null}
+            {showGroupView && !_isEmpty(pinnedProjects) ? (
+              <section aria-label={t('dashboard.pinned')} className='mb-6'>
+                <h2 className='mb-3 text-sm font-semibold text-gray-900 dark:text-gray-50'>
+                  {t('dashboard.pinned')}
+                </h2>
+                <div
+                  className={cx(
+                    'grid gap-3',
+                    _viewMode === DASHBOARD_VIEW.GRID
+                      ? 'grid-cols-1 lg:grid-cols-3'
+                      : 'grid-cols-1',
+                  )}
+                >
+                  {_map(pinnedProjects, (project) => (
+                    <div key={project.id} className='grid'>
+                      <ProjectCard
+                        project={project}
+                        groups={groups}
+                        groupName={
+                          project.groupId ? groupNames[project.groupId] : undefined
+                        }
+                        live={
+                          liveStats[project.id] ??
+                          (_isEmpty(liveStats) ? null : 'N/A')
+                        }
+                        overallStats={overallStats[project.id]}
+                        activePeriod={activePeriod}
+                        viewMode={_viewMode}
+                        refetchProjects={refetchProjects}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
             ) : null}
             {showGroupView ? (
               <GroupOverview
