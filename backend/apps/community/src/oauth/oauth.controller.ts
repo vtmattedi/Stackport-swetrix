@@ -17,6 +17,7 @@ import { ApiTags } from '@nestjs/swagger'
 import { Response } from 'express'
 import { API_KEY_SCOPES } from '../api-key/api-key.types'
 import { isAdminUser } from '../common/admin'
+import { checkRateLimit, getIPFromHeaders } from '../common/utils'
 import { Auth } from '../auth/decorators'
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator'
 import { MultiAuthGuard } from '../auth/guards'
@@ -64,10 +65,21 @@ export class OAuthController {
 
   // ----------------------------------------------------- client-facing flow
 
+  /** These routes are reachable without signing in, so each is rate limited per address. */
+  private limit(req: any, action: string, max: number, seconds: number) {
+    const ip = getIPFromHeaders(req.headers) || req.ip || ''
+    return checkRateLimit(ip, action, max, seconds)
+  }
+
   @Post('oauth/register')
   @HttpCode(201)
-  async register(@Body() body: any, @Res({ passthrough: true }) res: Response) {
+  async register(
+    @Req() req: any,
+    @Body() body: any,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     noStore(res)
+    await this.limit(req, 'oauth-register', 20, 3600)
     try {
       return await this.oauth.registerClient(body || {})
     } catch (error) {
@@ -81,10 +93,12 @@ export class OAuthController {
 
   @Get('oauth/authorize')
   async authorize(
+    @Req() req: any,
     @Query() query: Record<string, string>,
     @Res() res: Response,
   ) {
     noStore(res)
+    await this.limit(req, 'oauth-authorize', 60, 600)
     const result = await this.oauth.startAuthorization(query)
     if ('redirectTo' in result) return res.redirect(302, result.redirectTo)
     return res.redirect(302, `/oauth/consent?request=${encodeURIComponent(result.requestId)}`)
@@ -92,8 +106,13 @@ export class OAuthController {
 
   @Post('oauth/token')
   @HttpCode(200)
-  async token(@Body() body: Record<string, string>, @Res() res: Response) {
+  async token(
+    @Req() req: any,
+    @Body() body: Record<string, string>,
+    @Res() res: Response,
+  ) {
     noStore(res)
+    await this.limit(req, 'oauth-token', 300, 600)
     res.setHeader('Pragma', 'no-cache')
     try {
       if (body?.grant_type === 'authorization_code')

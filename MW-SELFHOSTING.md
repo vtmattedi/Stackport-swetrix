@@ -8,7 +8,7 @@ MCP source imported from upstream main at 488dafa30e48d56dd4f4f47c7ea93a389bfc44
 | Field | Value |
 | --- | --- |
 | Repository | vtmattedi/Stackport-swetrix |
-| Branch | `stackport` for the distribution or `feature/oidc` for MW Identity testing |
+| Branch | `stackport` (the distribution; it includes MW Identity sign-in) |
 | Compose file | docker-compose.stackport.yml |
 | HTTP ingress | gateway:80 |
 | Public protocol | HTTPS (Stackport terminates TLS) |
@@ -17,11 +17,11 @@ MCP source imported from upstream main at 488dafa30e48d56dd4f4f47c7ea93a389bfc44
 
 Create a root managed .env using .env.example as a template. Set BASE_URL and PUBLIC_HOST to the selected domain.
 Generate independent SECRET_KEY_BASE, CLICKHOUSE_PASSWORD and REDIS_PASSWORD for a fresh deployment. For a restore or in-place migration preserve the existing credentials and data. Never commit or print real secrets.
-Use actual trusted proxy CIDR and an operator IP CIDR; do not trust 0.0.0.0/0. The PoC allowlist applies to all routes except /healthz, including tracking and MCP; this is not yet a public collection endpoint.
+Use actual trusted proxy CIDR and an operator IP CIDR; do not trust 0.0.0.0/0. The PoC allowlist applies to all routes except /healthz, including tracking; this is not yet a public collection endpoint. MCP and its OAuth endpoints use `MCP_ALLOW_CIDR`, which defaults to the operator CIDR.
 Set up SMTP if needed. `SMTP_MOCK=false` by default. `DISABLE_REGISTRATION=true` blocks password registration after the first account. Restrict access during initial bootstrap. On `feature/oidc`, MW Identity is disabled by default and can be enabled using the [MW Identity setup guide](MW-OIDC.md).
 
 No host ports, host networks, privileged containers, or external named volumes. Only gateway is exposed to Stackport; database and application services remain on the project's internal network.
-Build frontend and backend from native source and MCP from packages/mcp-server. MCP writes disabled; the HTTP health probe verifies the unauthenticated endpoint rejects requests. Use a scoped key for actual MCP access.
+Build frontend and backend from native source and MCP from packages/mcp-server. The MCP signs users in with OAuth and offers tools by the scopes they grant (see [MW-MCP.md](MW-MCP.md)); the HTTP health probe verifies the unauthenticated endpoint rejects requests.
 All six services have container health checks. The gateway health endpoint checks frontend liveness; verify API and database health separately.
 The user and refresh-token inserts explicitly wait for ClickHouse persistence; analytics inserts retain upstream behavior. HTTPS self-hosted auth cookies use Secure. Build contexts exclude secret env files.
 
@@ -41,6 +41,6 @@ The legacy analytics-poc project #63 is still live. Prefer a separate test proje
 ## Branch policy
 
 Keep main clean for upstream synchronization; stackport is the long-lived distribution branch.
-`mw-selfhosting` and `mw-oidc` are historical branches. Review changes from `feature/oidc` before bringing them into the distribution branch.
+`mw-selfhosting`, `mw-oidc` and `feature/oidc` are historical; `feature/oidc` was merged into `stackport`. Work on a feature branch, then merge it into `stackport`.
 Preserve AGPL and separately MIT-licensed MCP notices and corresponding source obligations. No production/customer data until authentication, isolation, backup and compatibility checks pass.
 This configuration is prepared for Stackport; actual image builds and live deployment must still be verified.

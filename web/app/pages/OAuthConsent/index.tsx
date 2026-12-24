@@ -157,6 +157,7 @@ export default function OAuthConsent({ data }: { data: LoaderResult }) {
                   </p>
                   {available
                     .filter((scope) => scope.startsWith(`${area}:`))
+                    .sort((a, b) => b.localeCompare(a))
                     .map((scope) => (
                       <label key={scope} className='flex items-center gap-2 text-sm text-gray-800 dark:text-gray-100'>
                         <input
