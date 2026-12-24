@@ -79,7 +79,7 @@ function setup() {
     resourceProject: jest.fn(async () => projectB),
     projectUsers: jest.fn(async () => [...users.values()]),
   }
-  const service = new ApiKeyService(store as any)
+  const service = new ApiKeyService(store as any, { get: () => undefined } as any)
   return { service, store, records, users }
 }
 const input = (): SaveApiKeyDto => ({
