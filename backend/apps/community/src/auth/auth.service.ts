@@ -468,7 +468,10 @@ export class AuthService {
       clientID,
       clientSecret,
       redirectUrl: base + '/socialised',
-      prompt: this.configService.get<string>('OIDC_PROMPT') || 'select_account',
+      // No prompt by default: MW Identity then reuses the user's consent and,
+      // with a live Identity session, signs them straight in. select_account
+      // makes Identity show its confirm page on every sign-in.
+      prompt: this.configService.get<string>('OIDC_PROMPT')?.trim() || '',
       scope: 'openid email profile',
     }
   }
@@ -540,12 +543,13 @@ export class AuthService {
       redirect_uri: config.redirectUrl,
       state: uuid,
       nonce,
-      prompt: config.prompt,
       code_challenge_method: 'S256',
       code_challenge: createHash('sha256')
         .update(codeVerifier)
         .digest('base64url'),
     })
+    // An empty prompt is not a valid value, so leave the parameter out.
+    if (config.prompt) params.set('prompt', config.prompt)
     params.forEach((value, key) => authUrl.searchParams.set(key, value))
     await redis.set(
       getOIDCRedisKey(uuid),

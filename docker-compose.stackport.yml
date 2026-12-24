@@ -68,7 +68,7 @@ services:
       OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL:-https://identity.mattediworks.com/.well-known/openid-configuration}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
-      OIDC_PROMPT: ${OIDC_PROMPT:-select_account}
+      OIDC_PROMPT: ${OIDC_PROMPT:-}
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
       CLICKHOUSE_HOST: http://clickhouse
