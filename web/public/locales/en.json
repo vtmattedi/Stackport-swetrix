@@ -4049,7 +4049,18 @@
         "all": "All projects",
         "group": "One group",
         "projects": "Selected projects"
-      }
+      },
+      "howTitle": "How to connect an app",
+      "howIntro": "Add this address as an MCP server in your AI assistant. It will open a sign-in and permission page; no key is needed.",
+      "url": "MCP address",
+      "copy": "Copy",
+      "copied": "Address copied",
+      "claudeWeb": "Claude (claude.ai or the desktop app)",
+      "claudeWebSteps": "Settings → Connectors → Add custom connector. Paste the address, then sign in and choose what to allow.",
+      "claudeCode": "Claude Code",
+      "claudeCodeSteps": "Run the command below, then type /mcp inside Claude Code and choose Authenticate.",
+      "other": "Any other MCP client that supports OAuth: use the address above as a remote (streamable HTTP) server.",
+      "key": "Prefer a fixed key instead? Create an API key above and send it as \"Authorization: Bearer <key>\"."
     }
   }
 }
