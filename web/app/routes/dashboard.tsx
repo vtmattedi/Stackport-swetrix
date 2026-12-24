@@ -46,7 +46,7 @@ export interface DashboardLoaderData {
     total: number
     page_total: number
   } | null
-  groups: { id: string; name: string }[]
+  groups: { id: string; name: string; projectCount: number }[]
 }
 
 export interface DashboardActionData {
@@ -273,7 +273,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const loaderData: DashboardLoaderData = {
     viewMode,
     projects: projectsResult.data,
-    groups: (groupsResult.data || []).map(({ id, name }) => ({ id, name })),
+    groups: (groupsResult.data || []).map(({ id, name, projectIds }) => ({
+      id,
+      name,
+      projectCount: (projectIds || []).length,
+    })),
   }
 
   const allCookies = [

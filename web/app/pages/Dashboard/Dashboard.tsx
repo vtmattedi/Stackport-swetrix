@@ -8,6 +8,7 @@ import {
   MagnifyingGlassIcon,
   XIcon,
   FolderPlusIcon,
+  ArrowLeftIcon,
 } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import React, {
@@ -53,6 +54,7 @@ import { AddProject } from './AddProject'
 import { NoProjects } from './NoProjects'
 import { PeriodSelector } from './PeriodSelector'
 import { ProjectCard } from './ProjectCard'
+import { GroupOverview } from './GroupOverview'
 import { GroupSelector } from './GroupSelector'
 import { SortSelector, SORT_OPTIONS } from './SortSelector'
 import Button from '~/ui/Button'
@@ -154,6 +156,12 @@ const Dashboard = () => {
 
   const groups = loaderData.groups || []
   const activeGroup = searchParams.get('group') || ''
+  // With several groups, start from the groups; projects come after picking one.
+  const showGroupView =
+    groups.length > 1 &&
+    !activeGroup &&
+    searchParams.get('view') !== 'projects' &&
+    !searchParams.get('search')
   const groupNames = useMemo(
     () => Object.fromEntries(groups.map((group) => [group.id, group.name])),
     [groups],
@@ -229,7 +237,8 @@ const Dashboard = () => {
   }
 
   const handleGroupChange = (group: string) => {
-    updateURL({ group, page: '1' })
+    // "All groups" lists every project rather than going back to the overview.
+    updateURL({ group, view: group ? '' : 'projects', page: '1' })
   }
 
   const handleViewModeChange = (mode: 'grid' | 'list') => {
@@ -496,6 +505,8 @@ const Dashboard = () => {
                 ) : null}
               </div>
               <div className='flex flex-wrap items-center gap-2'>
+                {showGroupView ? null : (
+                  <>
                 <PeriodSelector
                   activePeriod={activePeriod}
                   setActivePeriod={handlePeriodChange}
@@ -536,6 +547,8 @@ const Dashboard = () => {
                     </Button>
                   ) : null}
                 </div>
+                  </>
+                )}
                 {user?.isAdmin ? (
                   <Button size='lg' onClick={onNewProject}>
                     <FolderPlusIcon className='mr-1 h-5 w-5' />
@@ -560,6 +573,27 @@ const Dashboard = () => {
                 />
               </div>
             ) : null}
+            {showGroupView ? (
+              <GroupOverview
+                groups={groups}
+                onSelect={(group) => updateURL({ group, view: '', page: '1' })}
+                onShowAll={() => updateURL({ view: 'projects', page: '1' })}
+              />
+            ) : (
+              <>
+                {groups.length > 1 ? (
+                  <button
+                    type='button'
+                    onClick={() => updateURL({ group: '', view: '', page: '1' })}
+                    className='mb-3 inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'
+                  >
+                    <ArrowLeftIcon className='size-4' />
+                    {t('dashboard.backToGroups')}
+                    {activeGroup && activeGroup !== 'none' && groupNames[activeGroup]
+                      ? ` · ${groupNames[activeGroup]}`
+                      : ''}
+                  </button>
+                ) : null}
             {isLoading && !_isEmpty(projects) ? <LoadingBar /> : null}
             {_isEmpty(projects) ? (
               <NoProjects
@@ -636,6 +670,8 @@ const Dashboard = () => {
                 onPageSizeChange={handlePageSizeChange}
               />
             ) : null}
+              </>
+            )}
           </div>
         </div>
       </div>
