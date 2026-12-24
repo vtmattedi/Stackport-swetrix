@@ -16,7 +16,14 @@ import routes from '~/utils/routes'
 const NO_GROUP = '__none__'
 
 /** Jump to any project, listed under its group. */
-const ProjectSwitcher = ({ iconOnly = false }: { iconOnly?: boolean }) => {
+const ProjectSwitcher = ({
+  iconOnly = false,
+  trigger,
+}: {
+  iconOnly?: boolean
+  /** Replaces the default button label (e.g. the current project). */
+  trigger?: React.ReactNode
+}) => {
   const { t } = useTranslation('common')
   const fetcher = useFetcher<ShellProjectsData>()
   const [query, setQuery] = useState('')
@@ -49,6 +56,7 @@ const ProjectSwitcher = ({ iconOnly = false }: { iconOnly?: boolean }) => {
       {({ open, close }) => (
         <SwitcherBody
           iconOnly={iconOnly}
+          trigger={trigger}
           open={open}
           onOpen={() => {
             if (fetcher.state === 'idle') fetcher.load('/api/shell-projects')
@@ -110,8 +118,10 @@ const SwitcherBody = ({
   open,
   onOpen,
   iconOnly,
+  trigger,
   children,
 }: {
+  trigger?: React.ReactNode
   iconOnly: boolean
   open: boolean
   onOpen: () => void
@@ -133,8 +143,12 @@ const SwitcherBody = ({
           iconOnly ? 'justify-center px-0' : 'justify-between gap-1.5 px-2.5',
         )}
       >
-        {iconOnly ? null : <span className='truncate'>{t('shell.switchProject')}</span>}
-        <CaretUpDownIcon className='size-4 shrink-0' aria-hidden='true' />
+        {trigger ? (
+          <span className='min-w-0 flex-1'>{trigger}</span>
+        ) : iconOnly ? null : (
+          <span className='truncate'>{t('shell.switchProject')}</span>
+        )}
+        {trigger && iconOnly ? null : <CaretUpDownIcon className='size-4 shrink-0' aria-hidden='true' />}
       </PopoverButton>
       {children}
     </>

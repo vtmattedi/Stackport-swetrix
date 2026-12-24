@@ -18,7 +18,9 @@ import React, {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import ProjectSwitcher from '~/components/shell/ProjectSwitcher'
 import { useShell } from '~/components/shell/ShellContext'
+import { useAuth } from '~/providers/AuthProvider'
 import { Link } from '~/ui/Link'
 import { LinkProps } from 'react-router'
 
@@ -345,6 +347,7 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   // owns collapsing and the mobile drawer. Embedded views have no shell and
   // draw their own panel.
   const shell = useShell()
+  const { user } = useAuth()
   const inShell = !!shell && !isEmbedded
   const isMobileOpen = inShell ? false : isMobileOpenProp
   const onMobileClose = inShell ? shell?.closeMobile : onMobileCloseProp
@@ -489,27 +492,8 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
 
   const Wrapper = inShell ? 'div' : 'aside'
 
-  const sidebarContent = (
-    <Wrapper
-      className={inShell ? SHELL_PANEL_CLASS : cn(
-        'sticky top-2 flex shrink-0 flex-col self-start overflow-hidden',
-        isMobileOpen
-          ? 'h-screen w-64 border-r border-gray-200 bg-white dark:border-slate-800/60 dark:bg-slate-950'
-          : cn(
-              isEmbedded
-                ? 'h-[calc(100vh-1rem)]'
-                : cn(
-                    isScrolled
-                      ? 'h-[calc(100vh-var(--banner-height)-1.5rem)]'
-                      : 'h-[calc(100vh-var(--header-total-height)-1rem)]',
-                  ),
-              isCollapsed ? 'w-14' : 'w-56',
-            ),
-        className,
-      )}
-    >
-      <div className='flex items-center justify-between px-3 py-2'>
-        {isCollapsed && !isMobileOpen ? (
+  const titleNode = (
+isCollapsed && !isMobileOpen ? (
           <Tooltip
             text={projectName}
             tooltipNode={
@@ -561,6 +545,36 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
             }
             disableHoverableContent
           />
+        )
+  )
+
+  const sidebarContent = (
+    <Wrapper
+      className={inShell ? SHELL_PANEL_CLASS : cn(
+        'sticky top-2 flex shrink-0 flex-col self-start overflow-hidden',
+        isMobileOpen
+          ? 'h-screen w-64 border-r border-gray-200 bg-white dark:border-slate-800/60 dark:bg-slate-950'
+          : cn(
+              isEmbedded
+                ? 'h-[calc(100vh-1rem)]'
+                : cn(
+                    isScrolled
+                      ? 'h-[calc(100vh-var(--banner-height)-1.5rem)]'
+                      : 'h-[calc(100vh-var(--header-total-height)-1rem)]',
+                  ),
+              isCollapsed ? 'w-14' : 'w-56',
+            ),
+        className,
+      )}
+    >
+      <div className='flex items-center justify-between px-3 py-2'>
+        {inShell && user ? (
+          <ProjectSwitcher
+            iconOnly={isCollapsed && !isMobileOpen}
+            trigger={titleNode}
+          />
+        ) : (
+          titleNode
         )}
         {isMobileOpen ? (
           <button
