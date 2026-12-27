@@ -3,6 +3,7 @@ import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 
 import { clickhouse } from '../common/integrations/clickhouse'
+import { deleteProjectRedis } from '../project/project.service'
 
 dayjs.extend(utc)
 
@@ -42,6 +43,13 @@ export class ProjectGroupService {
       query_params: params,
       clickhouse_settings: SYNC,
     })
+  }
+
+  // Cached projects carry their member list, so every change to a group has to
+  // drop them, or access stays as it was until the cache expires.
+  private async forgetProjects(groupId: string) {
+    const projects = await this.projectIdsByGroup([groupId])
+    await Promise.all((projects[groupId] || []).map(deleteProjectRedis))
   }
 
   /** All groups with their projects and members. */
@@ -99,6 +107,7 @@ export class ProjectGroupService {
 
   async remove(id: string) {
     const params = { id }
+    const projects = (await this.projectIdsByGroup([id]))[id] || []
     await this.command(
       'ALTER TABLE project_group_member DELETE WHERE groupId = {id:FixedString(36)}',
       params,
@@ -111,6 +120,7 @@ export class ProjectGroupService {
       'ALTER TABLE project_group DELETE WHERE id = {id:FixedString(36)}',
       params,
     )
+    await Promise.all(projects.map(deleteProjectRedis))
   }
 
   async findMember(groupId: string, userId: string) {
@@ -130,6 +140,7 @@ export class ProjectGroupService {
       values: [{ id, groupId, userId, role, created: now(), updated: now() }],
       clickhouse_settings: { async_insert: 0, wait_for_async_insert: 1 },
     })
+    await this.forgetProjects(groupId)
   }
 
   async setMemberRole(groupId: string, memberId: string, role: GroupRole) {
@@ -138,6 +149,7 @@ export class ProjectGroupService {
        WHERE id = {memberId:FixedString(36)} AND groupId = {groupId:FixedString(36)}`,
       { groupId, memberId, role, updated: now() },
     )
+    await this.forgetProjects(groupId)
   }
 
   async removeMember(groupId: string, memberId: string) {
@@ -146,6 +158,7 @@ export class ProjectGroupService {
        WHERE id = {memberId:FixedString(36)} AND groupId = {groupId:FixedString(36)}`,
       { groupId, memberId },
     )
+    await this.forgetProjects(groupId)
   }
 
   /** A project belongs to at most one group, so assigning moves it. */
@@ -157,6 +170,7 @@ export class ProjectGroupService {
       values: [{ groupId, projectId, created: now() }],
       clickhouse_settings: { async_insert: 0, wait_for_async_insert: 1 },
     })
+    await deleteProjectRedis(projectId)
   }
 
   async unassignProject(projectId: string) {
@@ -164,6 +178,7 @@ export class ProjectGroupService {
       'ALTER TABLE project_group_project DELETE WHERE projectId = {projectId:FixedString(12)}',
       { projectId },
     )
+    await deleteProjectRedis(projectId)
   }
 
   private async projectIdsByGroup(groupIds: string[]) {

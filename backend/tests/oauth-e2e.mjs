@@ -228,6 +228,22 @@ assert.ok(!memberList.data.results.some((p) => p.id === otherId), 'and nothing e
 ok('a regular user cannot grant administrator scopes, and sees only what is shared with them')
 assert.equal(memberGrant.described.isAdmin, false)
 
+// ------------------------- 4b. group changes reach an already cached project
+const late = await signIn(`late-${stamp}@example.com`)
+const lateTokens = (await connect(late, READ)).tokens.access_token
+const seen = await tool(T, 'get_stats_summary', { projectId: otherId, period: '7d' })
+assert.ok(!seen.error, seen.text) // the project is cached now
+const lateGroup = (await tool(T, 'create_group', { name: `E2E late ${stamp}` })).data.id
+await tool(T, 'add_group_member', { groupId: lateGroup, email: `late-${stamp}@example.com`, role: 'viewer' })
+await tool(T, 'assign_project_to_group', { groupId: lateGroup, projectId: otherId })
+const joined = await tool(lateTokens, 'get_stats_summary', { projectId: otherId, period: '7d' })
+assert.ok(!joined.error, joined.text)
+ok('a new group member can read statistics at once')
+await tool(T, 'unassign_project_from_group', { groupId: lateGroup, projectId: otherId })
+const left = await call(`/backend/log/birdseye?pids=["${otherId}"]&period=7d`, { token: late.token })
+assert.equal(left.status, 403, left.text)
+ok('and loses access as soon as the project leaves the group')
+
 // ---------------------------------------------------- 5. refresh and theft
 const first = read.tokens
 const refreshed = await call('/oauth/token', { method: 'POST', form: { grant_type: 'refresh_token', client_id: read.clientId, refresh_token: first.refresh_token } })
