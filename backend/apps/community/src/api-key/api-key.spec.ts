@@ -76,10 +76,17 @@ function setup() {
       { id: projectA, name: 'A' },
       { id: projectB, name: 'B' },
     ]),
+    accessibleProjects: jest.fn(async () => [
+      { id: projectA, name: 'A' },
+      { id: projectB, name: 'B' },
+    ]),
     resourceProject: jest.fn(async () => projectB),
     projectUsers: jest.fn(async () => [...users.values()]),
   }
-  const service = new ApiKeyService(store as any, { get: () => undefined } as any)
+  const service = new ApiKeyService(
+    store as any,
+    { get: () => undefined } as any,
+  )
   return { service, store, records, users }
 }
 const input = (): SaveApiKeyDto => ({
@@ -398,9 +405,9 @@ describe('API key authorization', () => {
       ).result,
     ).toBe(true)
   })
-  it('never grants new scoped keys access to a project the owner no longer owns', async () => {
+  it('never grants scoped keys access to a project the user can no longer access', async () => {
     const { service, store } = setup()
-    store.ownedProjects.mockResolvedValue([])
+    store.accessibleProjects.mockResolvedValue([])
     const { reflector, ctx } = context(
       read,
       { ...scoped(), allProjects: true },
@@ -410,6 +417,22 @@ describe('API key authorization', () => {
       new ApiKeyGuard(reflector, service).canActivate(ctx as any),
     ).rejects.toThrow()
   })
+  it.each([false, true])(
+    'covers accessible projects, by what the scope does (oauth: %s)',
+    async (oauth) => {
+      for (const [scope, write] of [
+        ['analytics:read', false],
+        ['annotations:write', true],
+      ] as const) {
+        const { store } = await run(
+          { ...read, scope },
+          { ...scoped(), scopes: [scope], ...{ oauth } },
+          { query: { pid: projectA } },
+        )
+        expect(store.accessibleProjects).toHaveBeenCalledWith(userId, write)
+      }
+    },
+  )
   it('does not apply API-key restrictions to sessions or existing unrestricted keys', async () => {
     expect((await run(undefined, null)).result).toBe(true)
     expect(

@@ -129,16 +129,20 @@ export class ApiKeyStore {
       { userId },
     )
   }
-  /** Everything the user can open: owned, shared with them, or through a group. */
+  /**
+   * Everything the user can open: owned, shared with them, or through a group.
+   * With `write`, only what they can change: owned or with the admin role.
+   */
   async accessibleProjects(
     userId: string,
+    write = false,
   ): Promise<{ id: string; name: string }[]> {
     return this.query(
       `SELECT id, name FROM project WHERE id IN (
         SELECT id FROM project WHERE adminId = {userId:String}
-        UNION DISTINCT SELECT projectId FROM project_share WHERE userId = {userId:String} AND confirmed = 1
+        UNION DISTINCT SELECT projectId FROM project_share WHERE userId = {userId:String} AND confirmed = 1${write ? " AND role = 'admin'" : ''}
         UNION DISTINCT SELECT gp.projectId FROM project_group_member gm
-          INNER JOIN project_group_project gp ON gp.groupId = gm.groupId WHERE gm.userId = {userId:String}
+          INNER JOIN project_group_project gp ON gp.groupId = gm.groupId WHERE gm.userId = {userId:String}${write ? " AND gm.role = 'admin'" : ''}
       ) ORDER BY name`,
       { userId },
     )

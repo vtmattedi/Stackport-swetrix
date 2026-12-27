@@ -116,7 +116,10 @@ export default function ApiKeys({ projectId }: { projectId?: string }) {
             name: key.name,
             scopes: key.scopes,
             allProjects: key.allProjects,
-            projectIds: key.projectIds,
+            // Drop projects the user can no longer access, or saving fails.
+            projectIds: key.projectIds.filter((id) =>
+              data?.projects.some((project) => project.id === id),
+            ),
           },
     )
     setError('')

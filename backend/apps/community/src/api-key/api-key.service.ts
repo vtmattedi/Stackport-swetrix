@@ -78,7 +78,10 @@ export class ApiKeyService {
   }
 
   async list(userId: string, projectId?: string) {
-    const projects = await this.store.ownedProjects(userId)
+    // Only owners can see the keys of a project.
+    const projects = projectId
+      ? await this.store.ownedProjects(userId)
+      : await this.store.accessibleProjects(userId)
     if (projectId && !projects.some((project) => project.id === projectId))
       throw new ForbiddenException()
     if (projectId) {
@@ -93,8 +96,8 @@ export class ApiKeyService {
               .filter(
                 (key) =>
                   key.unrestricted ||
-                  (owner.id === userId &&
-                    (key.allProjects || key.projectIds.includes(projectId))),
+                  key.allProjects ||
+                  key.projectIds.includes(projectId),
               )
               .map((key) => ({
                 ...this.summary(key),
@@ -200,12 +203,14 @@ export class ApiKeyService {
         ),
       ),
     ]
-    const owned = await this.store.ownedProjects(userId)
+    const accessible = await this.store.accessibleProjects(userId)
     if (
-      dto.projectIds.some((id) => !owned.some((project) => project.id === id))
+      dto.projectIds.some(
+        (id) => !accessible.some((project) => project.id === id),
+      )
     )
       throw new ForbiddenException(
-        'You can only grant access to projects you own',
+        'You can only grant access to projects you own or that are shared with you',
       )
   }
 

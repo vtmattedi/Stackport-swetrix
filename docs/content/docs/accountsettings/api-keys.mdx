@@ -10,11 +10,11 @@ API keys connect scripts, dashboards, and integrations to Swetrix. Create a sepa
 
 1. Open **Account Settings → Account → API keys**.
 2. Click **Create API key** to open the editor modal and give it a descriptive name.
-3. Select individual projects, or enable **All projects**. Selected projects must belong to your account. All projects includes projects you own now and those you create later.
+3. Select individual projects, or enable **All projects**. You can select your own projects and projects shared with you, directly or through a group. All projects includes both, including those you create or are invited to later.
 4. Set each permission group to **No access**, **Read only**, or **Read & write**. Read-only resources have no write option.
 5. Create the key, reveal it with the eye button, and copy it into your integration.
 
-New keys start with `swx_`. Nothing is granted until you choose permissions. A key cannot access a selected project after you transfer ownership away from your account.
+New keys start with `swx_`. Nothing is granted until you choose permissions. On a shared or group project, a key can read with any accepted role, but changing or sending data requires the admin role. A key loses access to a project as soon as your account does.
 
 <Callout type="warn">
   Keep keys in a server-side secret store or environment variable. Never put an account API key in

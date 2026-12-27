@@ -228,6 +228,33 @@ assert.ok(!memberList.data.results.some((p) => p.id === otherId), 'and nothing e
 ok('a regular user cannot grant administrator scopes, and sees only what is shared with them')
 assert.equal(memberGrant.described.isAdmin, false)
 
+// ------------------------------------- 4b. a directly shared project, viewer
+const client = await signIn(`client-${stamp}@example.com`)
+const shared = await call(`/backend/project/${otherId}/share`, {
+  method: 'POST',
+  token: admin.token,
+  body: { email: `client-${stamp}@example.com`, role: 'viewer' },
+})
+assert.equal(shared.status, 200, shared.text)
+const clientGrant = await connect(client, [...READ, 'annotations:write'])
+const made2 = await call('/backend/v1/user/api-keys', {
+  method: 'POST',
+  token: client.token,
+  body: { name: 'e2e', allProjects: true, projectIds: [], scopes: ['projects:read', 'analytics:read', 'annotations:write'] },
+})
+assert.equal(made2.status, 201, made2.text)
+for (const [kind, token] of [['OAuth', clientGrant.tokens.access_token], ['API key', made2.json.secret]]) {
+  const list = await tool(token, 'list_projects', { take: 50 })
+  assert.deepEqual(list.data.results.map((p) => p.id), [otherId], list.text)
+  const stats = await tool(token, 'get_stats_summary', { projectId: otherId, period: '7d' })
+  assert.ok(!stats.error, stats.text)
+  const hidden = await tool(token, 'get_stats_summary', { projectId, period: '7d' })
+  assert.ok(hidden.error, 'a project that is not shared stays hidden')
+  const write = await tool(token, 'create_annotation', { idempotencyKey: `viewer-${kind.slice(0, 3)}-${stamp}`, projectId: otherId, date: '2026-12-01', text: 'no' })
+  assert.ok(write.error && /403/.test(write.text), write.text)
+  ok(`${kind}: a viewer reads a shared project through MCP and cannot change it`)
+}
+
 // ---------------------------------------------------- 5. refresh and theft
 const first = read.tokens
 const refreshed = await call('/oauth/token', { method: 'POST', form: { grant_type: 'refresh_token', client_id: read.clientId, refresh_token: first.refresh_token } })
